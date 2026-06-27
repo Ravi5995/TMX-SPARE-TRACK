@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpareTrack — Spare Parts Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/theme/mermaid.min.css" integrity="sha384-jZvDSsmGB9oGGT/4l9bHXGoAv1OxvG/cFmSo0dZaSqmBgvQTKDBFAMftlXTmMbNW" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/gridjs.umd.js" integrity="sha384-/XXDzxe4FsGiAe50i/u9pY/Vy/uX654MHB1xoc1BJNnH1WXHhqHga9g3q5tF4gj7" crossorigin="anonymous"></script>
+<style>
+:root{color-scheme:light;--pri:#1e3a5f;--acc:#2563eb;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--bg:#f1f5f9;--card:#fff;--bdr:#e2e8f0;--tx:#1e293b;--mu:#64748b;--pur:#7c3aed}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+/* HEADER */
+.hdr{background:var(--pri);color:#fff;padding:11px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 10px rgba(0,0,0,.2);position:sticky;top:0;z-index:200}
+.hdr-l{display:flex;align-items:center;gap:10px}
+.hdr-t{font-size:16px;font-weight:700}.hdr-s{font-size:11px;opacity:.65;margin-top:1px}
+.hdr-r{display:flex;align-items:center;gap:8px}
+.btn-h{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:5px;transition:background .2s;white-space:nowrap}
+.btn-h:hover{background:rgba(255,255,255,.28)}
+.btn-h.green{background:rgba(22,163,74,.7)}.btn-h.amber{background:rgba(217,119,6,.8)}
+.edit-badge{background:#d97706;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px}
+/* TAB BAR */
+.tabbar{background:#fff;border-bottom:2px solid var(--bdr);display:flex;padding:0 22px;position:sticky;top:48px;z-index:150;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.tab{padding:12px 20px;font-size:13px;font-weight:600;color:var(--mu);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.tab:hover{color:var(--tx)}
+.tab.active{color:var(--acc);border-bottom-color:var(--acc)}
+.tab-cnt{background:var(--bg);border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700}
+.tab.active .tab-cnt{background:rgba(37,99,235,.1);color:var(--acc)}
+/* PANELS */
+.panel{display:none}.panel.active{display:block}
+/* MAIN */
+.main{padding:18px 22px;max-width:1800px;margin:0 auto}
+/* KPIs */
+.kpi-g{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+.kpi-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border-radius:10px;padding:14px;border:1px solid var(--bdr);box-shadow:0 1px 3px rgba(0,0,0,.06);position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--kc,var(--acc))}
+.kpi-i{font-size:17px;margin-bottom:6px}.kpi-v{font-size:26px;font-weight:800;line-height:1;margin-bottom:3px}.kpi-l{font-size:11px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+/* FILTERS */
+.fbar{background:var(--card);border-radius:10px;padding:11px 16px;margin-bottom:16px;border:1px solid var(--bdr);display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.fbar label{font-size:11px;color:var(--mu);font-weight:700;text-transform:uppercase;margin-right:3px}
+.fbar select,.fbar input[type=text]{border:1px solid var(--bdr);border-radius:6px;padding:5px 9px;font-size:13px;color:var(--tx);background:var(--bg);outline:none}
+.fbar select:focus,.fbar input:focus{border-color:var(--acc)}
+.fsrch{flex:1;min-width:200px}.fsep{width:1px;height:20px;background:var(--bdr)}
+.btn-exp{background:var(--ok);color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px;margin-left:auto}
+.fcnt{font-size:12px;color:var(--mu);white-space:nowrap}
+/* CHARTS */
+.cr1{display:grid;grid-template-columns:1fr 2fr 2fr;gap:14px;margin-bottom:14px}
+.cr2{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-bottom:18px}
+.cr2c{display:grid;grid-template-columns:1fr 2fr;gap:14px;margin-bottom:18px}
+.cc{background:var(--card);border-radius:10px;padding:14px 16px;border:1px solid var(--bdr);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.ct{font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.cw{position:relative;height:185px}.cw.sm{height:160px}.cw.lg{height:230px}
+/* ALERTS */
+.alts{background:#fff8f1;border:1px solid #fed7aa;border-radius:10px;padding:14px 18px;margin-bottom:18px}
+.alt-h{font-size:12px;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.alt-cnt{background:#c2410c;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px}
+.alt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:9px}
+.alt-i{background:#fff;border:1px solid #fed7aa;border-radius:8px;padding:9px 12px;font-size:12px}
+.a-so{font-weight:700;color:var(--acc);font-size:13px}.a-cu{color:var(--tx);margin:2px 0;font-weight:500}
+.a-ga{color:var(--mu);font-size:11px}.a-fo{font-size:11px;color:#c2410c;font-weight:600;margin-top:4px}
+/* TABLE */
+.tbl-s{background:var(--card);border-radius:10px;padding:16px;border:1px solid var(--bdr);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.tbl-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tbl-t{font-size:14px;font-weight:700}.tbl-c{font-size:12px;color:var(--mu)}
+/* WEEKLY MEETING SPECIFIC */
+.wm-header{background:linear-gradient(135deg,#1e3a5f,#2563eb);color:#fff;border-radius:12px;padding:18px 22px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between}
+.wm-title{font-size:18px;font-weight:800}.wm-date{font-size:13px;opacity:.8;margin-top:3px}
+.wm-badge{background:rgba(255,255,255,.2);padding:4px 14px;border-radius:12px;font-size:12px;font-weight:700}
+/* STATUS BADGES */
+.bdg{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+.b-o{background:#fef3c7;color:#92400e}.b-c{background:#dcfce7;color:#166534}
+.b-tr{background:#dbeafe;color:#1e40af}.b-pe{background:#f1f5f9;color:#475569}
+.b-sh{background:#dcfce7;color:#166534}.b-di{background:#fef3c7;color:#92400e}
+.b-woc{background:#ede9fe;color:#5b21b6}.b-wd{background:#e0f2fe;color:#075985}
+.b-del{background:#dcfce7;color:#166534}
+/* GRIDJS */
+.gridjs-wrapper{border-radius:7px !important;border:1px solid var(--bdr) !important;overflow:hidden}
+.gridjs-table{font-size:12px !important}.gridjs-th{font-size:11px !important;background:#f8fafc !important;font-weight:700 !important;text-transform:uppercase;letter-spacing:.3px;color:var(--mu) !important}
+.gridjs-td{padding:7px 10px !important;vertical-align:top !important;line-height:1.35 !important}
+.edit-btn{background:var(--acc);color:#fff;border:none;padding:3px 9px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:600}
+.edit-btn:hover{opacity:.85}
+/* PRODUCT GROUP LABEL */
+.grp-label{background:var(--bg);font-size:11px;font-weight:700;color:var(--mu);padding:5px 12px;text-transform:uppercase;letter-spacing:.4px}
+
+/* ── MODALS ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:780px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal.sm{max-width:420px}
+.modal.wide{max-width:900px}
+.modal-hdr{padding:18px 22px 14px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:10;border-radius:14px 14px 0 0}
+.modal-ttl{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.modal-body{padding:20px 22px}
+.modal-foot{padding:14px 22px;border-top:1px solid var(--bdr);display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:0;background:#fff;border-radius:0 0 14px 14px}
+.close-btn{background:none;border:none;cursor:pointer;font-size:20px;color:var(--mu);line-height:1;padding:2px 6px}
+.close-btn:hover{color:var(--tx)}
+/* FORM FIELDS */
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field-grid.triple{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.3px}
+.field input,.field select,.field textarea{border:1px solid var(--bdr);border-radius:7px;padding:8px 11px;font-size:13px;color:var(--tx);outline:none;font-family:inherit;transition:border .2s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.field textarea{resize:vertical;min-height:70px}
+.section-label{font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:6px}
+/* VOICE RECORDER */
+.voice-box{background:#f8fafc;border:2px dashed var(--bdr);border-radius:10px;padding:16px;margin-top:8px}
+.voice-controls{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.btn-rec{padding:8px 18px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;transition:all .2s}
+.btn-rec.start{background:#dc2626;color:#fff}.btn-rec.start:hover{background:#b91c1c}
+.btn-rec.stop{background:#64748b;color:#fff}.btn-rec.stop:hover{background:#475569}
+.rec-indicator{width:10px;height:10px;border-radius:50%;background:#dc2626;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.voice-status{font-size:12px;color:var(--mu)}
+.voice-transcript{width:100%;min-height:80px;border:1px solid var(--bdr);border-radius:7px;padding:9px 11px;font-size:13px;color:var(--tx);font-family:inherit;resize:vertical;background:#fff}
+.voice-note-history{margin-top:10px;font-size:12px;color:var(--mu);max-height:80px;overflow-y:auto;background:#fff;border:1px solid var(--bdr);border-radius:6px;padding:8px}
+/* BUTTONS */
+.btn-primary{background:var(--acc);color:#fff;border:none;padding:9px 20px;border-radius:7px;cursor:pointer;font-size:14px;font-weight:600;transition:opacity .2s}
+.btn-primary:hover{opacity:.88}.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-secondary{background:var(--bg);color:var(--tx);border:1px solid var(--bdr);padding:9px 18px;border-radius:7px;cursor:pointer;font-size:14px;font-weight:500}
+.btn-secondary:hover{background:#e2e8f0}
+.btn-success{background:var(--ok);color:#fff;border:none;padding:9px 20px;border-radius:7px;cursor:pointer;font-size:14px;font-weight:600}
+/* SETTINGS */
+.settings-row{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.settings-row label{font-size:12px;font-weight:600;color:var(--mu);text-transform:uppercase}
+.settings-row input{border:1px solid var(--bdr);border-radius:7px;padding:8px 11px;font-size:13px;width:100%;outline:none}
+.settings-row input:focus{border-color:var(--acc)}
+.settings-note{font-size:12px;color:var(--mu);background:var(--bg);border-radius:6px;padding:8px 11px;line-height:1.5}
+.step-list{list-style:none;counter-reset:step}
+.step-list li{counter-increment:step;display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--bdr);font-size:13px}
+.step-list li:last-child{border-bottom:none}
+.step-list li::before{content:counter(step);background:var(--acc);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+.dot-ok{background:var(--ok)}.dot-warn{background:var(--warn)}.dot-off{background:#94a3b8}
+/* PIN */
+.pin-input{display:flex;gap:10px;justify-content:center;margin:16px 0}
+.pin-digit{width:52px;height:60px;border:2px solid var(--bdr);border-radius:10px;text-align:center;font-size:24px;font-weight:700;outline:none;transition:border .2s}
+.pin-digit:focus{border-color:var(--acc)}
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;padding:11px 18px;border-radius:9px;font-size:13px;font-weight:600;z-index:9999;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none;max-width:320px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.ok{background:#15803d;color:#fff}.toast.err{background:#dc2626;color:#fff}.toast.info{background:#1e293b;color:#fff}
+/* SAVING */
+.saving{display:none;align-items:center;gap:7px;font-size:13px;color:var(--mu)}
+.saving.show{display:flex}
+.mini-spin{width:16px;height:16px;border:2px solid var(--bdr);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* WEEKLY STATUS SUMMARY GRID */
+.wst-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:18px}
+.wst-i{background:var(--card);border-radius:9px;padding:12px;border-left:4px solid var(--kc,#94a3b8);border:1px solid var(--bdr);border-left:4px solid var(--kc,#94a3b8)}
+.wst-v{font-size:28px;font-weight:800;color:var(--kc,var(--tx))}.wst-l{font-size:11px;color:var(--mu);font-weight:600;margin-top:2px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-l">
+    <span style="font-size:24px">⚙️</span>
+    <div><div class="hdr-t">SpareTrack Dashboard</div><div class="hdr-s">Spare Parts Business — Orders &amp; Weekly Reports</div></div>
+  </div>
+  <div class="hdr-r">
+    <span id="liveInd" style="font-size:12px;opacity:.7">📅 Data: Jun 27, 2026</span>
+    <button class="btn-h" onclick="openSettings()">⚙️ Settings</button>
+    <button class="btn-h amber" id="editToggleBtn" onclick="toggleEditMode()">🔐 Enable Editing</button>
+    <button class="btn-h green" onclick="exportCSV()">⬇ Export</button>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tabbar">
+  <div class="tab active" id="tab-orders" onclick="switchTab('orders')">📦 Orders Dashboard <span class="tab-cnt" id="tc-orders">161</span></div>
+  <div class="tab" id="tab-weekly" onclick="switchTab('weekly')">📋 Weekly Meeting — 09 Jun 2026 <span class="tab-cnt" id="tc-weekly">41</span></div>
+</div>
+
+<!-- ═══════════════════ PANEL: ORDERS ═══════════════════ -->
+<div id="panel-orders" class="panel active">
+<div class="main">
+  <!-- KPIs -->
+  <div class="kpi-g">
+    <div class="kpi" style="--kc:#2563eb"><div class="kpi-i">📦</div><div class="kpi-v" id="kT">—</div><div class="kpi-l">Total Orders</div></div>
+    <div class="kpi" style="--kc:#d97706"><div class="kpi-i">🔴</div><div class="kpi-v" id="kO">—</div><div class="kpi-l">Open Tickets</div></div>
+    <div class="kpi" style="--kc:#16a34a"><div class="kpi-i">✅</div><div class="kpi-v" id="kC">—</div><div class="kpi-l">Closed Tickets</div></div>
+    <div class="kpi" style="--kc:#0891b2"><div class="kpi-i">🚚</div><div class="kpi-v" id="kI">—</div><div class="kpi-l">In Transit</div></div>
+    <div class="kpi" style="--kc:#7c3aed"><div class="kpi-i">⏳</div><div class="kpi-v" id="kP">—</div><div class="kpi-l">Awaiting Shipment</div></div>
+    <div class="kpi" style="--kc:#dc2626"><div class="kpi-i">💰</div><div class="kpi-v" id="kR">—</div><div class="kpi-l">Total Value</div></div>
+  </div>
+  <!-- FILTERS -->
+  <div class="fbar">
+    <div><label>Status</label><select id="fSt" onchange="go()"><option value="">All</option><option value="Open">Open</option><option value="Close">Closed</option></select></div>
+    <div><label>Game</label><select id="fGm" onchange="go()"><option value="">All Games</option></select></div>
+    <div><label>Carrier</label><select id="fCr" onchange="go()"><option value="">All Carriers</option></select></div>
+    <div><label>Ship</label><select id="fSh" onchange="go()"><option value="">All</option><option value="transit">In Transit</option><option value="pending">Pending</option></select></div>
+    <div><label>From</label><select id="fFr" onchange="go()"><option value="">All</option></select></div>
+    <div class="fsep"></div>
+    <input type="text" id="fQ" class="fsrch" placeholder="🔍 Search SO#, customer, part, tracking…" oninput="go()">
+    <span class="fcnt" id="fCnt"></span>
+    <button class="btn-exp" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+  <!-- CHARTS ROW 1 -->
+  <div class="cr1">
+    <div class="cc"><div class="ct">Ticket Status</div><div class="cw"><canvas id="cSt"></canvas></div></div>
+    <div class="cc"><div class="ct">Orders by Game</div><div class="cw"><canvas id="cGm"></canvas></div></div>
+    <div class="cc"><div class="ct">Monthly Order Trend</div><div class="cw"><canvas id="cTr"></canvas></div></div>
+  </div>
+  <!-- CHARTS ROW 2 -->
+  <div class="cr2">
+    <div class="cc"><div class="ct">Top Customers</div><div class="cw sm"><canvas id="cCu"></canvas></div></div>
+    <div class="cc"><div class="ct">Carrier Breakdown</div><div class="cw sm"><canvas id="cCa"></canvas></div></div>
+    <div class="cc"><div class="ct">Sending From</div><div class="cw sm"><canvas id="cOr"></canvas></div></div>
+  </div>
+  <!-- ALERTS -->
+  <div class="alts">
+    <div class="alt-h">⚠️ Open Tickets — Action Required <span class="alt-cnt" id="aCnt">0</span></div>
+    <div id="aBox" class="alt-g"></div>
+  </div>
+  <!-- TABLE -->
+  <div class="tbl-s">
+    <div class="tbl-h"><div class="tbl-t">📋 All Orders</div><div class="tbl-c" id="tCnt"></div></div>
+    <div id="tbl"></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════ PANEL: WEEKLY MEETING ═══════════════════ -->
+<div id="panel-weekly" class="panel">
+<div class="main">
+  <!-- Meeting Header -->
+  <div class="wm-header">
+    <div>
+      <div class="wm-title">📋 Weekly Support Meeting</div>
+      <div class="wm-date">09 June 2026 — Spare Parts &amp; Support Status Review</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+      <span class="wm-badge">41 Active Tickets</span>
+      <span style="font-size:11px;opacity:.75">13 Products · 20+ Customers</span>
+    </div>
+  </div>
+
+  <!-- Status KPIs -->
+  <div class="wst-g">
+    <div class="wst-i" style="--kc:#16a34a"><div class="wst-v" id="wk-shipped">12</div><div class="wst-l">📦 Package Shipped</div></div>
+    <div class="wst-i" style="--kc:#d97706"><div class="wst-v" id="wk-dispatch">9</div><div class="wst-l">🚚 Waiting For Dispatch</div></div>
+    <div class="wst-i" style="--kc:#7c3aed"><div class="wst-v" id="wk-woc">11</div><div class="wst-l">⏳ Waiting on Customer</div></div>
+    <div class="wst-i" style="--kc:#64748b"><div class="wst-v" id="wk-pending">6</div><div class="wst-l">🔄 Pending</div></div>
+    <div class="wst-i" style="--kc:#0891b2"><div class="wst-v" id="wk-other">3</div><div class="wst-l">📋 Other Statuses</div></div>
+    <div class="wst-i" style="--kc:#2563eb"><div class="wst-v" id="wk-total">41</div><div class="wst-l">📊 Total Tickets</div></div>
+  </div>
+
+  <!-- Charts -->
+  <div class="cr2c">
+    <div class="cc"><div class="ct">Tickets by Status</div><div class="cw lg"><canvas id="wcSt"></canvas></div></div>
+    <div class="cc"><div class="ct">Tickets by Product</div><div class="cw lg"><canvas id="wcPr"></canvas></div></div>
+  </div>
+
+  <!-- Filters -->
+  <div class="fbar">
+    <div><label>Status</label><select id="wfSt" onchange="wgo()">
+      <option value="">All Statuses</option>
+      <option value="Package Shipped">Package Shipped</option>
+      <option value="Waiting For Dispatch">Waiting For Dispatch</option>
+      <option value="Waiting on Customer">Waiting on Customer</option>
+      <option value="Pending">Pending</option>
+      <option value="Package Delivered">Package Delivered</option>
+      <option value="Waiting on Accounts Teams">Waiting on Accounts Teams</option>
+      <option value="Waiting for Defective Return">Waiting for Defective Return</option>
+    </select></div>
+    <div><label>Product</label><select id="wfPr" onchange="wgo()"><option value="">All Products</option></select></div>
+    <div class="fsep"></div>
+    <input type="text" id="wfQ" class="fsrch" placeholder="🔍 Search ticket ID, customer, issue, support notes…" oninput="wgo()">
+    <span class="fcnt" id="wfCnt"></span>
+    <button class="btn-exp" onclick="wExportCSV()">⬇ Export CSV</button>
+  </div>
+
+  <!-- Table -->
+  <div class="tbl-s">
+    <div class="tbl-h"><div class="tbl-t">📋 Weekly Meeting Tickets</div><div class="tbl-c" id="wtCnt"></div></div>
+    <div id="wtbl"></div>
+  </div>
+</div>
+</div>
+
+<!-- ════ MODAL: PIN ════ -->
+<div id="pinModal" class="overlay" style="display:none">
+  <div class="modal sm">
+    <div class="modal-hdr"><div class="modal-ttl">🔐 Team PIN</div><button class="close-btn" onclick="closeModal('pinModal')">✕</button></div>
+    <div class="modal-body" style="text-align:center">
+      <p style="color:var(--mu);font-size:13px;margin-bottom:16px">Enter the team PIN to enable editing</p>
+      <div class="pin-input" id="pinInputs">
+        <input class="pin-digit" maxlength="1" type="password" oninput="pinNext(this,0)" onkeydown="pinKey(event,0)">
+        <input class="pin-digit" maxlength="1" type="password" oninput="pinNext(this,1)" onkeydown="pinKey(event,1)">
+        <input class="pin-digit" maxlength="1" type="password" oninput="pinNext(this,2)" onkeydown="pinKey(event,2)">
+        <input class="pin-digit" maxlength="1" type="password" oninput="pinNext(this,3)" onkeydown="pinKey(event,3)">
+      </div>
+      <div id="pinErr" style="color:var(--err);font-size:13px;min-height:18px"></div>
+    </div>
+    <div class="modal-foot"><button class="btn-secondary" onclick="closeModal('pinModal')">Cancel</button><button class="btn-primary" onclick="submitPIN()">Unlock</button></div>
+  </div>
+</div>
+
+<!-- ════ MODAL: EDIT ROW ════ -->
+<div id="editModal" class="overlay" style="display:none">
+  <div class="modal wide">
+    <div class="modal-hdr">
+      <div class="modal-ttl">✏️ Edit Order <span id="editSO" style="font-size:13px;color:var(--mu);font-weight:400"></span></div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="saving" id="savingInd"><div class="mini-spin"></div>Saving…</div>
+        <button class="close-btn" onclick="closeModal('editModal')">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editRowIdx"><input type="hidden" id="editSoNum">
+      <div class="section-label">📋 Ticket Info</div>
+      <div class="field-grid triple">
+        <div class="field"><label>Ticket Status</label><select id="e_st"><option value="Open">Open</option><option value="Close">Closed</option></select></div>
+        <div class="field"><label>Order Date</label><input type="text" id="e_odt"></div>
+        <div class="field"><label>Ticket #</label><input type="text" id="e_tkt"></div>
+      </div>
+      <div class="section-label">🎮 Product &amp; Part</div>
+      <div class="field-grid triple">
+        <div class="field"><label>Game / Product</label><input type="text" id="e_game"></div>
+        <div class="field"><label>Part Number</label><input type="text" id="e_ptN"></div>
+        <div class="field"><label>Quantity</label><input type="number" id="e_qty" min="1"></div>
+      </div>
+      <div class="field-grid"><div class="field full"><label>Part Description</label><textarea id="e_ptD" rows="2"></textarea></div></div>
+      <div class="section-label">🏢 Customer &amp; Shipping</div>
+      <div class="field-grid">
+        <div class="field"><label>Bill To Customer</label><input type="text" id="e_cust"></div>
+        <div class="field"><label>Ship To</label><input type="text" id="e_sTo"></div>
+        <div class="field"><label>Sending From</label><select id="e_frm"><option value="INDIA">INDIA</option><option value="USA">USA</option><option value="INDIA/USA">INDIA/USA</option></select></div>
+        <div class="field"><label>Tracking Number</label><input type="text" id="e_trk"></div>
+      </div>
+      <div class="field-grid triple">
+        <div class="field"><label>Ship Status</label><select id="e_shpS"><option value="In Transit">In Transit</option><option value="">Pending</option><option value="Delivered">Delivered</option><option value="S">Shipped</option></select></div>
+        <div class="field"><label>Carrier</label><select id="e_carr"><option value="UPS">UPS</option><option value="DHL">DHL</option><option value="FedEx">FedEx</option><option value="DTDC">DTDC</option><option value="">—</option></select></div>
+        <div class="field"><label>Ship Date</label><input type="text" id="e_sDt"></div>
+      </div>
+      <div class="section-label">💰 Finance</div>
+      <div class="field-grid triple">
+        <div class="field"><label>PO Number</label><input type="text" id="e_po"></div>
+        <div class="field"><label>Invoice Number</label><input type="text" id="e_inv"></div>
+        <div class="field"><label>Invoice Status</label><select id="e_invS"><option value="">Pending</option><option value="Paid">Paid</option><option value="Overdue">Overdue</option></select></div>
+      </div>
+      <div class="field-grid">
+        <div class="field"><label>Amount (USD)</label><input type="number" id="e_amt" min="0" step="0.01"></div>
+        <div class="field"><label>Payment Terms</label><input type="text" id="e_payT"></div>
+      </div>
+      <div class="section-label">🎤 Voice Note</div>
+      <div class="voice-box">
+        <div id="voiceSupported">
+          <div class="voice-controls">
+            <button class="btn-rec start" id="recBtn" onclick="toggleRecording()">🎤 Start Recording</button>
+            <span class="voice-status" id="recStatus">Click to record a voice note</span>
+          </div>
+          <textarea class="voice-transcript" id="voiceTranscript" placeholder="Transcript will appear here as you speak… you can also type directly."></textarea>
+          <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
+            <button class="btn-success" onclick="saveVoiceNote()" style="padding:6px 14px;font-size:12px">💾 Save Voice Note to Sheet</button>
+            <button class="btn-secondary" onclick="document.getElementById('voiceTranscript').value=''" style="padding:6px 12px;font-size:12px">Clear</button>
+          </div>
+          <div id="voiceHistory" class="voice-note-history" style="display:none"></div>
+        </div>
+        <div id="voiceUnsupported" style="display:none;background:#fef3c7;border:1px solid #fde68a;border-radius:7px;padding:10px;font-size:13px;color:#92400e">⚠️ Voice recording requires Chrome or Edge browser.</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-secondary" onclick="closeModal('editModal')">Cancel</button>
+      <button class="btn-primary" onclick="saveRow()">💾 Save Changes to Sheet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL: SETTINGS ════ -->
+<div id="settingsModal" class="overlay" style="display:none">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-ttl">⚙️ Settings</div><button class="close-btn" onclick="closeModal('settingsModal')">✕</button></div>
+    <div class="modal-body">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;padding:10px 14px;background:var(--bg);border-radius:8px;font-size:13px">
+        <span class="status-dot" id="connDot"></span><span id="connStatus">Not connected — read-only mode</span>
+      </div>
+      <div class="settings-row">
+        <label>Apps Script Web App URL</label>
+        <input type="url" id="settingsUrl" placeholder="https://script.google.com/macros/s/…/exec">
+        <div class="settings-note">Paste the URL from your Google Apps Script deployment.</div>
+      </div>
+      <div class="settings-row">
+        <label>Team PIN (4 digits)</label>
+        <input type="password" id="settingsPin" maxlength="4" placeholder="••••">
+        <div class="settings-note">Set the same PIN in Apps Script using <code>setTeamPIN()</code>.</div>
+      </div>
+      <details style="margin-top:18px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--acc);padding:4px 0">📖 How to set up Google Apps Script</summary>
+        <ol class="step-list" style="margin-top:12px">
+          <li>Open your Google Sheet → <strong>Extensions → Apps Script</strong></li>
+          <li>Paste contents of <strong>SpareTrack-AppsScript.gs</strong></li>
+          <li>Change PIN in <code>setTeamPIN()</code> → run it once</li>
+          <li><strong>Deploy → New deployment</strong> → Web App → Execute as: Me → Anyone → Deploy &amp; authorize</li>
+          <li>Copy the Web App URL → paste above</li>
+        </ol>
+      </details>
+    </div>
+    <div class="modal-foot"><button class="btn-secondary" onclick="closeModal('settingsModal')">Cancel</button><button class="btn-primary" onclick="saveSettings()">Save Settings</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SHEET_DATA=[{"rowIdx": 3, "st": "Close", "odt": "1-Apr-2026", "tkt": "28712", "so": "SO2-2526-0621", "sTo": "Betson imperial parts & service", "cust": "ROCK HILL ENTERTAINMENT LLC", "game": "Dicey Jump", "ptD": "Push Button JUMBO RGB LED UFO STYLE IPB, Black trim with, Translite 12vDC- Long ", "ptN": "SP126US", "qty": 2, "frm": "INDIA", "payT": "Net 30", "po": "PO7473890-PD", "amt": 56.0, "inv": "TEXP/26-27/006", "trk": "1Z68328F0498783224", "sDt": "04/07/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 4, "st": "Close", "odt": "1-Apr-2026", "tkt": "28713", "so": "SO2-2526-0622", "sTo": "Betson imperial parts & service", "cust": "ANDRETTI INDOOR KARTING AND GA", "game": "Dicey Jump", "ptD": "1) DJ Push Button JUMBO RGB LED UFO STYLE IPB, Black trim with, Translite 12vDC-", "ptN": "SP126US SP125US", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7473884-PD", "amt": 112.0, "inv": "TEXP/26-27/007", "trk": "1Z68328F0495747831", "sDt": "04/07/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 5, "st": "Close", "odt": "1-Apr-2026", "tkt": "28708", "so": "SO2-2526-0623", "sTo": "Betson imperial parts & service", "cust": "Chuck E Cheese # 869", "game": "Mega Blaster", "ptD": "Handle Assembly (Metal handle + Grip + M6 x 46 Allen bolt half thread)", "ptN": "SP177", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7473664-PD", "amt": 105.0, "inv": "TEXP/26-27/003", "trk": "870247795917", "sDt": "04/02/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 6, "st": "Close", "odt": "1-Apr-2026", "tkt": "28704", "so": "SO2-2526-0624", "sTo": "CEC Entertainment Inc.", "cust": "CEC Store #710", "game": "Carnival Cups", "ptD": "CCSE 12v LED & Game PCB Rev-1.1", "ptN": "SP044US-SF0030IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "-", "amt": 290.0, "inv": "TEXP/26-27/004", "trk": "870282816152", "sDt": "04/03/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 7, "st": "Close", "odt": "1-Apr-2026", "tkt": "28173", "so": "SO2-2526-0625", "sTo": "CEC Entertainment Inc.", "cust": "Chuck E Cheese #Store 067", "game": "Hop N Stack", "ptD": "HNS Control panel Rev-2", "ptN": "RM288US-RM0444IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "-", "amt": 165.0, "inv": "", "trk": "1Z949W960377583871", "sDt": "04/09/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 8, "st": "Close", "odt": "2-Apr-2026", "tkt": "28737", "so": "SO2-2526-0630", "sTo": "PINSTACK PLANO", "cust": "PINSTACK PLANO", "game": "Pop It", "ptD": "POP IT BALL GUARD ASSEMBLY KIT  POP IT! PLAYING BALL", "ptN": "SP000034  RM000609", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "NR040126JG", "amt": 300.0, "inv": "", "trk": "", "sDt": "04/10/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 9, "st": "Close", "odt": "3-Apr-2026", "tkt": "28749", "so": "SO2-2526-0633", "sTo": "LEVEL UP BOWL & BISTRO", "cust": "Alpha-Omega Sales Inc", "game": "Crazy Prize", "ptD": "Spider Man Plush Encapsulated", "ptN": "RM002826", "qty": 100, "frm": "USA", "payT": "Net 30", "po": "PO 72173", "amt": 650.0, "inv": "", "trk": "1Z949W960376160749", "sDt": "04/10/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 10, "st": "Close", "odt": "3-Apr-2026", "tkt": "28264", "so": "SO2-2526-0634", "sTo": "CEC Store #567", "cust": "CEC Entertainment Inc.", "game": "Dicey Jump", "ptD": "DJ Control panel rev-2", "ptN": "RM221US RM0809IN", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "-", "amt": 96.0, "inv": "", "trk": "1Z949W960377132607", "sDt": "04/13/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 11, "st": "Close", "odt": "3-Apr-2026", "tkt": "28710", "so": "SO2-2526-0635", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson imperial parts & service", "game": "SpaceWarp", "ptD": "SW 65 -SSD Hard Disk", "ptN": "SP147US RM0812IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7473834-PD", "amt": 300.0, "inv": "TEXP/26-27/008", "trk": "1Z68328F0494722949", "sDt": "04/07/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 12, "st": "Close", "odt": "6-Apr-2026", "tkt": "28596", "so": "SO2-2627-0636", "sTo": "Alibaba Amusement Co", "cust": "Alibaba Amusement Co", "game": "Dicey Jump", "ptD": "Dicey Jump-Game Control PCB Rev-5.1 with 10 pin relimate connector and mini USB ", "ptN": "SF000250", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 428.0, "inv": "TEXP/26-27/009", "trk": "3783538441", "sDt": "04/08/2026", "invS": "Paid", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 13, "st": "Close", "odt": "6-Apr-2026", "tkt": "28499", "so": "SO2-2627-0637", "sTo": "Betson imperial parts & service", "cust": "K & K ADVENTURE ZONE", "game": "Crazy Prize", "ptD": "SMALL LCD PANEL", "ptN": "EC000311", "qty": 2, "frm": "INDIA", "payT": "FOC", "po": "7474617", "amt": 0, "inv": "TFOC/26-27/001", "trk": "1564774120", "sDt": "04/10/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 14, "st": "Close", "odt": "6-Apr-2026", "tkt": "28692", "so": "SO2-2627-0638", "sTo": "Family Entertainment Group", "cust": "Family Entertainment Group- Kalahari Sandusky", "game": "Crazy Prize", "ptD": "Crazy Prize - Button", "ptN": "RM001789", "qty": 4, "frm": "INDIA", "payT": "Net 30", "po": "2012-040426-1", "amt": 141.0, "inv": "TEXP/26-27/013", "trk": "2236866601", "sDt": "04/09/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 15, "st": "Close", "odt": "6-Apr-2026", "tkt": "28761", "so": "SO2-2627-0639", "sTo": "Betson Imperial Parts & Service", "cust": "ROUND ONE ENTERTAINMENT INC", "game": "Pop It", "ptD": "PI Ball sensor PCB series harness", "ptN": "RM001420", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7474705-PD", "amt": 5.0, "inv": "TEXP/26-27/012", "trk": "1Z68328F0493869561", "sDt": "04/09/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 16, "st": "Close", "odt": "7-Apr-2026", "tkt": "28782", "so": "SO2-2627-0640", "sTo": "Moss Distribution", "cust": "COSTLEY ENTERPRISES - PARTS", "game": "Hop N Stack", "ptD": "HNS Computer 10i3BEH with power adapter and SSD", "ptN": "SP005US-SF0039IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "Po#124692 / Ticket #28782", "amt": 1060.0, "inv": "TEXP/26-27/016", "trk": "9625807505", "sDt": "", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 17, "st": "Close", "odt": "7-Apr-2026", "tkt": "28747", "so": "SO2-2627-0641", "sTo": "AVS Companies", "cust": "AVS Companies", "game": "Pudgy Penguins", "ptD": "12V 144 LED/M Addressable, 2.6 meter Led Strip, 1.25 meter tail for side led str", "ptN": "RM002773", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "#PO34204 / Ticket #28747", "amt": 173.0, "inv": "TEXP/26-27/021", "trk": "9164269214", "sDt": "04/15/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 18, "st": "Open", "odt": "7-Apr-2026", "tkt": "28775", "so": "SO2-2627-0642", "sTo": "Betson Imperial Parts & Service", "cust": "DAVE & BUSTER''S", "game": "Mega Blaster", "ptD": "12V 10W LED Light for siren", "ptN": "RM347US", "qty": 2, "frm": "INDIA", "payT": "Net 30", "po": "PO7474762-PD", "amt": 44.0, "inv": "", "trk": "", "sDt": "", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 19, "st": "Close", "odt": "7-Apr-2026", "tkt": "28783", "so": "SO2-2627-0643", "sTo": "Betson Imperial Parts & Service", "cust": "ROUND ONE ENTERTAINMENT INC", "game": "Mega Blaster", "ptD": "12 LED & Game Control PCB Rev 2.0 For MB", "ptN": "RM319US-FG0090IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7475100-PD", "amt": 350.0, "inv": "TEXP/26-27/011", "trk": "1Z68328F0493773155", "sDt": "04/09/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 20, "st": "Close", "odt": "7-Apr-2026", "tkt": "28746", "so": "SO2-2627-0644", "sTo": "Betson Imperial Parts & Service", "cust": "Betson Southeast", "game": "Crazy Prize", "ptD": "Crazy Prize - Acrylic Ring for Capsule Refill Door on Capsule Bin Crazy Prize Tr", "ptN": "RM001800 RM001816 SP000028 RM0", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "7474407-SV", "amt": 1945.0, "inv": "", "trk": "746116005 - 5", "sDt": "06/15/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 21, "st": "Close", "odt": "7-Apr-2026", "tkt": "28666", "so": "SO2-2627-0645", "sTo": "CEC Entertainment Inc", "cust": "CEC Entertainment Inc", "game": "Dicey Jump", "ptD": "Dicey Jump-Game Control PCB Rev-5.1 with 10 pin relimate connector and mini USB ", "ptN": "SF000250 SP000015", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "-", "amt": 483.0, "inv": "TEXP/26-27/020", "trk": "9672832400", "sDt": "04/15/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 22, "st": "Close", "odt": "7-Apr-2026", "tkt": "28730", "so": "SO2-2627-0646", "sTo": "CEC Entertainment Inc", "cust": "SPT Distribution, LLC", "game": "Mega Blaster", "ptD": "MB lower cabinet top MB tower left MB tower right", "ptN": "RM356US RM359US RM360US", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-PO-10001910 Ticket #28730", "amt": 344.0, "inv": "", "trk": "871049938747", "sDt": "04/28/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 23, "st": "Close", "odt": "8-Apr-2026", "tkt": "28780", "so": "SO2-2627-0647", "sTo": "CEC Entertainment Inc", "cust": "CEC Store #413", "game": "Mega Blaster", "ptD": "Only Encoder with Pigtail for MB", "ptN": "SP145US-SF0094IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 129.0, "inv": "TEXP/26-27/017", "trk": "870580742862", "sDt": "04/13/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 24, "st": "Close", "odt": "8-Apr-2026", "tkt": "28803", "so": "SO2-2627-0648", "sTo": "Betson Imperial Parts & Service", "cust": "Betson Imperial Parts & Service", "game": "MagixFloor", "ptD": "Tablet 15\" For MagixFloor", "ptN": "RM047US", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7475293-SV", "amt": 350.0, "inv": "TEXP/26-27/014", "trk": "1Z68328F0490176172", "sDt": "04/10/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 25, "st": "Close", "odt": "8-Apr-2026", "tkt": "28784", "so": "SO2-2627-0649", "sTo": "Moss Distributing, Inc.", "cust": "I.F. LAFLEUR & SON, INC", "game": "Dicey Jump", "ptD": "SSD Hard Disk", "ptN": "SP148US-RM0812IN", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "PO#124691", "amt": 383.0, "inv": "", "trk": "IZ949W960176199266", "sDt": "04/14/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 26, "st": "Close", "odt": "9-Apr-2026", "tkt": "28814", "so": "SO2-2627-0650", "sTo": "Betson Imperial Parts & Service", "cust": "Fiesta Fun Family Fun Center", "game": "SW43", "ptD": "SW43 Computer with power adapter and SSD and Type C to Audio Converter", "ptN": "SF000257", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7475628-PD", "amt": 980.0, "inv": "TEXP/26-27/015", "trk": "1Z68328F0499972045", "sDt": "04/10/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 27, "st": "Close", "odt": "9-Apr-2026", "tkt": "28571", "so": "SO2-2627-0651", "sTo": "TEEG Australia Pty Ltd", "cust": "Zone bowling Forest Hill", "game": "Carnival Cups", "ptD": "60mm & 12v light YJLED-004B-S18RGB-CC CC Control panel Decal", "ptN": "RM142US SP052US-RM0420IN", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "Ticket #28571", "amt": 220.0, "inv": "TEXP/26-27/022", "trk": "9617345824", "sDt": "04/16/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 28, "st": "Close", "odt": "10-Apr-2026", "tkt": "28834", "so": "SO2-2627-0652", "sTo": "Betson Imperial Parts & Service", "cust": "WESTGATE ENTERTAINMENT CENTER", "game": "Carnival Cups", "ptD": "CC Computer", "ptN": "SP043US-SF0031IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO#7476039-PD", "amt": 1290.0, "inv": "TEXP/26-27/019", "trk": "1Z68328F0499911851", "sDt": "04/14/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 29, "st": "Open", "odt": "10-Apr-2026", "tkt": "", "so": "SO1-2627-0614", "sTo": "Noverra Hospitality Private Limited,", "cust": "Lodha Upper Thane Clubhouse", "game": "Service", "ptD": "MagixFloor Debugging and Service", "ptN": "SS000173", "qty": 1, "frm": "INDIA", "payT": "Due On Receipt", "po": "7000268465", "amt": 2360.0, "inv": "TM/SV/26-27/001", "trk": "P79071786", "sDt": "", "invS": "", "shpS": "In Transit", "carr": "DTDC"}, {"rowIdx": 30, "st": "Close", "odt": "13-Apr-2026", "tkt": "28857", "so": "SO2-2627-0653", "sTo": "CEC Entertainment Inc", "cust": "CHUCKECHEESE 244 N", "game": "SW43", "ptD": "SW 43” 12v LED & Game PCB Rev-2.0 (Firmware v4)", "ptN": "RM215US-SF0087IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 293.0, "inv": "TEXP/26-27/018", "trk": "1524360876", "sDt": "04/14/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 31, "st": "Close", "odt": "13-Apr-2026", "tkt": "28829", "so": "SO2-2627-0654", "sTo": "Betson Imperial Parts & Service", "cust": "BETSON LAS VEGAS- WHSE #540", "game": "SW43", "ptD": "SW Front acrylic Rev-3", "ptN": "SP261US-RM0798IN", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "7475904-SV", "amt": 438.0, "inv": "", "trk": "714506730-0", "sDt": "05/05/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 32, "st": "Close", "odt": "14-Apr-2026", "tkt": "28884", "so": "SO2-2627-0655", "sTo": "Dave & Buster's Inc", "cust": "DB0158 - Lynnwood, WA", "game": "Mega Blaster", "ptD": "12 LED & Game Control PCB Rev 2.0 For MB", "ptN": "RM319US-FG0090IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO#PA2158263-14AF", "amt": 431.0, "inv": "", "trk": "1Z949W960376724952", "sDt": "04/16/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 33, "st": "Close", "odt": "15-Apr-2026", "tkt": "28683", "so": "SO2-2627-0658", "sTo": "Weber County Library", "cust": "Weber County Library", "game": "MagixBox", "ptD": "Orbbec Sensor", "ptN": "RM093US", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "-", "amt": 546.0, "inv": "TEXP/26-27/023", "trk": "5993899122", "sDt": "04/17/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 34, "st": "Close", "odt": "15-Apr-2026", "tkt": "28650", "so": "SO2-2627-0659", "sTo": "Alpha-Omega Sales Inc", "cust": "ARs Entertainment-Baytown", "game": "Carnival Cups", "ptD": "CARNIVAL CUPS CCDX LED LIGHT BACK COVER LEFT & RIGHT", "ptN": "SP000035", "qty": 2, "frm": "INDIA", "payT": "Net 30", "po": "PO #:\n72193", "amt": 94.0, "inv": "", "trk": "1Z949W960378056948", "sDt": "04/16/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 35, "st": "Close", "odt": "15-Apr-2026", "tkt": "28723", "so": "SO2-2627-0660", "sTo": "CEC Entertainment Inc", "cust": "CEC Store #550", "game": "Carnival Cups", "ptD": "60mm & 12v light YJLED-004B-S18RGB-CC  CC - 26mm & 12v Light YJLED-020-S3RGB-C", "ptN": "RM142US  RM143US", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 41.0, "inv": "", "trk": "1Z949W960377884224", "sDt": "04/18/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 36, "st": "Close", "odt": "16-Apr-2026", "tkt": "28915", "so": "SO2-2627-0661", "sTo": "CEC Entertainment Inc", "cust": "SPT Distribution, LLC", "game": "SW43", "ptD": "Marquee signage with 12V LED backlight", "ptN": "SP035US-RM0414IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "PO-10001989", "amt": 551.0, "inv": "", "trk": "", "sDt": "04/27/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 37, "st": "Close", "odt": "17-Apr-2026", "tkt": "28937", "so": "SO2-2627-0663", "sTo": "Betson Imperial Parts & Service", "cust": "ROUND ONE ENTERTAINMENT INC", "game": "Mega Blaster", "ptD": "MB Game Control PCB Rev 5.0", "ptN": "RM318USFG0060IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7477683-PD", "amt": 575.0, "inv": "TEXP/26-27/024", "trk": "1Z68328F0493936989", "sDt": "04/18/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 38, "st": "Open", "odt": "17-Apr-2026", "tkt": "28932", "so": "SO2-2627-0664", "sTo": "CEC Entertainment Inc", "cust": "Victor Mendoza", "game": "Mega Blaster", "ptD": "43” Monitor - Samsung", "ptN": "RM000196", "qty": 1, "frm": "USA", "payT": "Net 45", "po": "PO-10001996", "amt": 794.0, "inv": "", "trk": "TBA330276408826", "sDt": "04/20/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 39, "st": "Close", "odt": "20-Apr-2026", "tkt": "28953", "so": "SO2-2627-0666", "sTo": "Premier Amusements Inc.", "cust": "JFH Technologies Inc", "game": "Drift N Thrift", "ptD": "270° Retractable wheel mechanism", "ptN": "RM147US", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "POU0005996", "amt": 380.0, "inv": "TEXP/26-27/025", "trk": "1Z68328F0490075996", "sDt": "04/21/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 40, "st": "Close", "odt": "20-Apr-2026", "tkt": "28915", "so": "SO2-2627-0667", "sTo": "CEC Entertainment Inc", "cust": "SPT Distribution, LLC", "game": "SW43", "ptD": "SW43 Marquee Signage with 12v LED backlight", "ptN": "SP035US-RM0414IN", "qty": 1, "frm": "USA", "payT": "Net 45", "po": "-", "amt": 361.0, "inv": "", "trk": "", "sDt": "", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 41, "st": "Close", "odt": "21-Apr-2026", "tkt": "28934", "so": "SO2-2627-0669", "sTo": "CEC Entertainment Inc", "cust": "CEC Store #778", "game": "SW 43\nHNS", "ptD": "SW 43 Control panel Decal HNS Control panel", "ptN": "SP257US-RM0794IN RM288US-RM044", "qty": 1, "frm": "USA", "payT": "Net 45", "po": "-", "amt": 272.0, "inv": "", "trk": "1Z949W960377267561", "sDt": "04/24/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 42, "st": "Close", "odt": "22-Apr-2026", "tkt": "28990", "so": "SO2-2627-0670", "sTo": "CEC Entertainment Inc.", "cust": "CEC Store #033", "game": "Carnival Cups", "ptD": "CCSE Game Control PCB Rev-5.1", "ptN": "SP013US-SF0020IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 574.0, "inv": "TEXP/26-27/027", "trk": "5731810313", "sDt": "04/24/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 43, "st": "Close", "odt": "22-Apr-2026", "tkt": "28994", "so": "SO2-2627-0671", "sTo": "CEC Entertainment Inc.", "cust": "CEC Store #420", "game": "Carnival Cups", "ptD": "CCSE 12v LED & Game PCB Rev-2.1", "ptN": "SP044US-SF0030IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 418.0, "inv": "TEXP/26-27/026", "trk": "1685509070", "sDt": "04/24/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 44, "st": "Close", "odt": "22-Apr-2026", "tkt": "28997", "so": "SO2-2627-0672", "sTo": "Betson Imperial Parts & Service", "cust": "ROUND ONE ENTERTAINMENT INC", "game": "Mega Blaster", "ptD": "Handle Rubber Grip", "ptN": "SP176", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7478538-PD", "amt": 25.0, "inv": "TEXP/26-27/028", "trk": "1Z68328F0498183266", "sDt": "04/24/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 45, "st": "Close", "odt": "23-Apr-2026", "tkt": "28935", "so": "SO2-2627-0673", "sTo": "CEC Entertainment Inc.", "cust": "CEC Store #454", "game": "Hop N Stack", "ptD": "HNS Game Control PCB Rev-5.1 with 10 pin relimate connector and mini USB Cable", "ptN": "SF000252", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 429.0, "inv": "TEXP/26-27/029", "trk": "8582144970", "sDt": "04/24/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 46, "st": "Close", "odt": "23-Apr-2026", "tkt": "29014", "so": "SO2-2627-0674", "sTo": "Dave & Buster's Inc.", "cust": "DB0150 – Bellevue", "game": "SW65", "ptD": "SW SSD Hard Disk", "ptN": "SP147USRM0812IN", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TFOC/26-27/003", "trk": "7248165750", "sDt": "04/24/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 47, "st": "Close", "odt": "23-Apr-2026", "tkt": "28936", "so": "SO2-2627-0675", "sTo": "Nickelmania", "cust": "Nickelmania", "game": "SW43", "ptD": "Game Control PCB Rev-5.1 with 10 pin relimate connector and mini USB Cable SW43-", "ptN": "SF000253 RM003747 RM214US", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 485.0, "inv": "TEXP/26-27/030", "trk": "7248110531", "sDt": "04/24/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 48, "st": "Close", "odt": "23-Apr-2026", "tkt": "29029", "so": "SO2-2627-0676", "sTo": "Betson Imperial Parts & Service", "cust": "Betson Imperial Parts & Service", "game": "PBT", "ptD": "PBT FC TOP SLANT ABS COVER", "ptN": "SP000038", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7478860-PD", "amt": 54.0, "inv": "", "trk": "1Z949W960376848060.", "sDt": "05/07/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 49, "st": "Close", "odt": "24-Apr-2026", "tkt": "29033", "so": "SO2-2627-0677", "sTo": "Betson Imperial Parts & Service", "cust": "ROLLER WORLD 425R BROADWAY", "game": "Dicey Jump", "ptD": "DJ Computer with power adapter, SSD, and Type c audio converter", "ptN": "SP009US-SF0044IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7478939-PD", "amt": 980.0, "inv": "TEXP/26-27/033", "trk": "1Z68328F0491797204", "sDt": "04/29/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 50, "st": "Close", "odt": "27-Apr-2026", "tkt": "29047", "so": "SO2-2627-0678", "sTo": "Harry Levy Amusements Ltd", "cust": "Harry Levy Amusements Ltd", "game": "PBT", "ptD": "Banana for MBM 2-Sided Dart", "ptN": "RM003526  RM003694", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 364.0, "inv": "TEXP/26-27/032", "trk": "6796586753", "sDt": "04/29/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 51, "st": "Close", "odt": "28-Apr-2026", "tkt": "29070", "so": "SO2-2627-0680", "sTo": "ANDRETTI INDOOR KARTING & GAMES", "cust": "Premier Amusements Inc.", "game": "SpaceWarp", "ptD": "SW 66 Left side", "ptN": "SP0258US RM0795IN", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "POU0006162", "amt": 102.0, "inv": "", "trk": "1Z949W960376984725", "sDt": "05/05/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 52, "st": "Close", "odt": "29-Apr-2026", "tkt": "29082", "so": "SO2-2627-0681", "sTo": "CEC Store # 445", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "Handle Assembly (Metal handle + Grip + M6 x 46 Allen bolt half thread)", "ptN": "SP177", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "-", "amt": 264.0, "inv": "TEXP/26-27/031", "trk": "5372543735", "sDt": "04/29/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 53, "st": "Close", "odt": "29-Apr-2026", "tkt": "29083", "so": "SO2-2627-0682", "sTo": "KIDS QUEST", "cust": "Betson Imperial Parts & Service", "game": "Crazy Prize", "ptD": "CONTROL PANEL PINK,BLUE", "ptN": "RM001797", "qty": 4, "frm": "USA", "payT": "Net 30", "po": "PO7479719-PD", "amt": 176.0, "inv": "", "trk": "1Z949W960377532238", "sDt": "05/12/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 54, "st": "Close", "odt": "29-Apr-2026", "tkt": "29011", "so": "SO2-2627-0683", "sTo": "CEC Store #212", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "43” Monitor - Samsung", "ptN": "RM000196", "qty": 1, "frm": "USA", "payT": "Net 45", "po": "-", "amt": 914.0, "inv": "", "trk": "", "sDt": "05/14/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 55, "st": "Close", "odt": "29-Apr-2026", "tkt": "28723", "so": "SO2-2627-0684", "sTo": "CEC Store #550", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "43” Monitor - Samsung", "ptN": "RM000196", "qty": 1, "frm": "USA", "payT": "Net 45", "po": "-", "amt": 794.0, "inv": "", "trk": "", "sDt": "06/08/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 56, "st": "Close", "odt": "29-Apr-2026", "tkt": "29080", "so": "SO2-2627-0685", "sTo": "Premier Amusements Inc.", "cust": "AIKG LLC", "game": "Dicey Jump", "ptD": "Dicey Jump-Game Control PCB", "ptN": "SF000250", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "-", "amt": 350.0, "inv": "", "trk": "1Z949W960777385453", "sDt": "05/05/2026", "invS": "", "shpS": "In Transit", "carr": ""}, {"rowIdx": 57, "st": "Close", "odt": "29-Apr-2026", "tkt": "29032", "so": "", "sTo": "Family Entertainment Group", "cust": "Family Entertainment Group", "game": "Crazy Prize", "ptD": "Proximity Sensor", "ptN": "RM000770", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "2039-042726-3", "amt": 127.0, "inv": "TEXP/26-27/036", "trk": "1262799495", "sDt": "05/04/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 58, "st": "Open", "odt": "29-Apr-2026", "tkt": "", "so": "SO1-2627-0635", "sTo": "KSR Brothers", "cust": "KSR Brothers", "game": "MagixFloor", "ptD": "SSD replacement with serivce cos", "ptN": "RM0624IN", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 15930.0, "inv": "TM/26-27/002", "trk": "P79133909", "sDt": "", "invS": "", "shpS": "In Transit", "carr": "DTDC"}, {"rowIdx": 59, "st": "Close", "odt": "29-Apr-2026", "tkt": "28982", "so": "SO2-2627-0688", "sTo": "The United Distributing Company UDC", "cust": "The United Distributing Company UDC", "game": "Mega Blaster", "ptD": "Full Rack sub assembly SP177 Handle Assembly (Metal handle + Grip + M6 x 46 Alle", "ptN": "SP300  SP177  SP176", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 485.0, "inv": "TEXP/26-27/037", "trk": "6049057405", "sDt": "05/04/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 60, "st": "Close", "odt": "30-Apr-2026", "tkt": "29014", "so": "SO2-2627-0689", "sTo": "DB0150 – Bellevue, WA", "cust": "Dave & Buster's Inc.", "game": "SpaceWarp", "ptD": "SW Computer with adapter with Type C to Audio Converter, w/o HDD & with RAM", "ptN": "RM003684", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TFOC/26-27/004", "trk": "9452502393", "sDt": "05/05/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 61, "st": "Close", "odt": "30-Apr-2026", "tkt": "29072", "so": "SO2-2627-0690", "sTo": "Chuck E Cheese #s654", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "Handle Rubber Grip 12V DC rotating siren light", "ptN": "SP176 RM287US", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 181.0, "inv": "TEXP/26-27/038", "trk": "871362988942", "sDt": "05/04/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 62, "st": "Close", "odt": "1-May-2026", "tkt": "28915", "so": "SO2-2627-0691", "sTo": "SPT Distribution, LLC", "cust": "CEC Entertainment Inc.", "game": "SpaceWarp", "ptD": "SW43 Marquee Bracket", "ptN": "SP155US RM0415IN", "qty": 2, "frm": "USA", "payT": "Net 45", "po": "PO-10002098", "amt": 122.0, "inv": "", "trk": "1Z949W960377088139", "sDt": "05/08/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 63, "st": "Open", "odt": "1-May-2026", "tkt": "29125", "so": "SO2-2627-0692", "sTo": "Chuck E cheese #s888", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "Game Control PCB Rev-5.1 (Firmware v2.5) with 10-pin relimate connector and mini", "ptN": "RM318US FG0060IN", "qty": 1, "frm": "USA", "payT": "Net 45", "po": "-", "amt": 611.0, "inv": "", "trk": "1Z949W960378105546", "sDt": "05/07/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 64, "st": "Close", "odt": "2-May-2026", "tkt": "29128", "so": "SO2-2627-0693", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "Pop It", "ptD": "Ball Sensor PCB Rev 2.0 PI Ball sensor PCB Row harness PI Ball sensor PCB series", "ptN": "SF000175 RM001419 RM001420", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7480716-PD", "amt": 175.0, "inv": "TEXP/26-27/040", "trk": "1Z68328F0492802222", "sDt": "05/05/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 65, "st": "Close", "odt": "4-May-2026", "tkt": "29132", "so": "SO2-2627-0694", "sTo": "PIZZA RANCH NORTH LIBERTY", "cust": "Shaffer Distributing Company", "game": "Mega Blaster", "ptD": "Full Rack sub assembly", "ptN": "SP300", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO1054169", "amt": 280.0, "inv": "TEXP/26-27/039", "trk": "1Z68328F0492184614", "sDt": "05/05/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 66, "st": "Close", "odt": "4-May-2026", "tkt": "29150", "so": "SO2-2627-0695", "sTo": "Family Entertainment Group", "cust": "Family Entertainment Group", "game": "Crazy Prize", "ptD": "Proximity Sensor", "ptN": "RM000770", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "2012-050426-9", "amt": 127.0, "inv": "TEXP/26-27/041", "trk": "2717498243", "sDt": "05/06/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 67, "st": "Close", "odt": "5-May-2026", "tkt": "29148", "so": "SO2-2627-0698", "sTo": "Betson Imperial Parts & Service", "cust": "Betson Enterprises WHSE #210", "game": "SpaceWarp", "ptD": "SW Front acrylic Rev-3", "ptN": "SP261US- RM0798IN", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "PO7480878", "amt": 438.0, "inv": "", "trk": "71450673-1", "sDt": "05/12/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 68, "st": "Close", "odt": "6-May-2026", "tkt": "29115", "so": "SO2-2627-0700", "sTo": "AVS Companies", "cust": "9372-5075 QUEBEC INC", "game": "SpaceWarp", "ptD": "Game Control PCB Rev-5.1 with 10 pin relimate connector and mini USB Cable", "ptN": "SF000253", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO34808 / Ticket #29115", "amt": 436.0, "inv": "TEXP/26-27/045", "trk": "8257345316", "sDt": "05/08/2026", "invS": "", "shpS": "In Transit", "carr": ""}, {"rowIdx": 69, "st": "Close", "odt": "6-May-2026", "tkt": "29122", "so": "SO2-2627-0701", "sTo": "Premier Amusements Inc. DBA Player One", "cust": "Texas Equipment Warehouse", "game": "Boxed Up", "ptD": "Acrylic, Left Side Bending for Boxed Up", "ptN": "SP000039", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "POU0006297", "amt": 323.0, "inv": "", "trk": "871702972147", "sDt": "05/14/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 70, "st": "Close", "odt": "7-May-2026", "tkt": "29183", "so": "SO2-2627-0702", "sTo": "THE BOWLING BARN", "cust": "Betson Imperial Parts & Service", "game": "Crazy Prize", "ptD": "Proximity Sensor", "ptN": "RM000770", "qty": 2, "frm": "INDIA", "payT": "Net 30", "po": "PO7481562-PD", "amt": 90.0, "inv": "TEXP/26-27/044", "trk": "", "sDt": "05/08/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 71, "st": "Close", "odt": "7-May-2026", "tkt": "29186", "so": "SO2-2627-0703", "sTo": "Chuck E cheese s#421", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "Only Encoder with Pigtail for MB Full Rack sub assembly", "ptN": "SP145US-SF0094IN SP300", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 409.0, "inv": "TEXP/26-27/052", "trk": "871735213004", "sDt": "05/14/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 72, "st": "Close", "odt": "8-May-2026", "tkt": "29199", "so": "SO2-2627-0704", "sTo": "STEVEN FULLER", "cust": "Betson Imperial Parts & Service", "game": "Crazy Prize", "ptD": "Crazy Prize - Button", "ptN": "RM001789", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7481910-PD", "amt": 16.0, "inv": "TEXP/26-27/051", "trk": "1Z68328F0497584889", "sDt": "05/12/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 73, "st": "Close", "odt": "8-May-2026", "tkt": "29205", "so": "SO2-2627-0705", "sTo": "Global For Sports Equipment", "cust": "Warehouse of Games Ltd.", "game": "MBM", "ptD": "Conveyor Motor", "ptN": "RM003428", "qty": 2, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TFOC/26-27/006", "trk": "871691867317", "sDt": "05/14/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 74, "st": "Close", "odt": "8-May-2026", "tkt": "29152", "so": "SO2-2627-0706", "sTo": "CHUCKS ARCADE # 5611", "cust": "Betson Imperial Parts & Service", "game": "Crazy Prize", "ptD": "LICENSED KIT 200 CAPSULES", "ptN": "RM002767", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "-", "amt": 1060.0, "inv": "", "trk": "1Z949W960377284971", "sDt": "05/15/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 75, "st": "Close", "odt": "8-May-2026", "tkt": "29196", "so": "SO2-2627-0707", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "Mega Blaster", "ptD": "Handle Rubber Grip", "ptN": "SP176", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7481815-PD", "amt": 25.0, "inv": "TEXP/26-27/048", "trk": "1Z68328F0499162278", "sDt": "05/11/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 76, "st": "Close", "odt": "11-May-2026", "tkt": "28332", "so": "SO2-2627-0708", "sTo": "Francisco Cuevas ınnercare", "cust": "Francisco Cuevas ınnercare", "game": "MagixBox", "ptD": "Orbbec Sensor", "ptN": "RM093US", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 546.0, "inv": "TEXP/26-27/049", "trk": "7079811362", "sDt": "05/11/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 77, "st": "Close", "odt": "11-May-2026", "tkt": "29229", "so": "SO1-2627-0653", "sTo": "TimeZone", "cust": "TimeZone", "game": "PBT", "ptD": "BRAIDED CABLE FOR BELL MSM-", "ptN": "RM004273", "qty": 4, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "", "trk": "", "sDt": "", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 78, "st": "Close", "odt": "11-May-2026", "tkt": "29174", "so": "SO2-2627-0709", "sTo": "Sould Park", "cust": "Sould Park", "game": "Mega Blaster", "ptD": "Handle Assembly (Metal handle + Grip + M6 x 46 Allen bolt half thread) Handle Ru", "ptN": "SP177  SP176", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 228.0, "inv": "TEXP/26-27/050", "trk": "9506340443", "sDt": "05/12/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 79, "st": "Close", "odt": "11-May-2026", "tkt": "28994", "so": "SO2-2627-0710", "sTo": "Chuck E Cheese #s420", "cust": "CEC Entertainment Inc", "game": "CC- SE", "ptD": "12v LED & Game PCB", "ptN": "SP044US-SF0030IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 334.0, "inv": "TEXP/26-27/053", "trk": "871740489058", "sDt": "05/14/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 80, "st": "Close", "odt": "13-May-2026", "tkt": "29243", "so": "SO2-2627-0711", "sTo": "BETSON CARLSTADT M/S-GAMES", "cust": "Betson Imperial Parts & Service", "game": "Boxed Up", "ptD": "Boxed Up - RED BORDER DECAL RIGHT H 1 Boxed Up-RED BORDER DECAL RIGHT H 2 Boxed ", "ptN": "SP000048 SP000049 SP000040 SP0", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "7482618-PD", "amt": 1238.0, "inv": "", "trk": "871749445148", "sDt": "05/14/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 81, "st": "Close", "odt": "13-May-2026", "tkt": "29237", "so": "SO2-2627-0712", "sTo": "Game Castle", "cust": "Game Castle", "game": "Mega Blaster", "ptD": "Game Control PCB Rev-5.1 with 10 pin relimate connector and mini USB Cable", "ptN": "SF000252 SF000253 RM318US-FG00", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TFOC/26-27/007", "trk": "871788488744", "sDt": "05/15/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 82, "st": "Close", "odt": "14-May-2026", "tkt": "29257", "so": "SO2-2627-0714", "sTo": "THE INFLATABLE DEPOT INC", "cust": "Betson Imperial Parts & Service", "game": "Crazy Prize", "ptD": "Crazy Prize - LICENSED KIT 200 CAPSULES", "ptN": "RM002767", "qty": 2, "frm": "USA", "payT": "Net 30", "po": "7483070-PD", "amt": 2120.0, "inv": "", "trk": "1Z949W960178648384", "sDt": "05/15/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 83, "st": "Close", "odt": "15-May-2026", "tkt": "29267", "so": "SO2-2627-0715", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "Pop It", "ptD": "Ball Sensor PCB Rev 2.0 PI Ball sensor PCB Row harness PI Ball sensor PCB series", "ptN": "SF000175 RM001419 RM001420", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7483338-PD", "amt": 175.0, "inv": "TEXP/26-27/055", "trk": "1Z68328F0490476259", "sDt": "05/18/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 84, "st": "Close", "odt": "15-May-2026", "tkt": "29216", "so": "SO2-2627-0716", "sTo": "Chuck E Cheese #316", "cust": "CEC Entertainment Inc.", "game": "SpaceWarp", "ptD": "Only Encoder with Pigtail for spacewarp", "ptN": "RM003686", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 110.0, "inv": "TEXP/26-27/054", "trk": "871831866343", "sDt": "05/15/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 85, "st": "Close", "odt": "15-May-2026", "tkt": "29264", "so": "SO2-2627-0717", "sTo": "AK-CHIN CIRCLE ENTERTAINMENT C", "cust": "Betson Imperial Parts & Service", "game": "Mega Blaster", "ptD": "MB Nylon Top Cap Handle Rubber Grip M4 x 16 CSK Allen Bolt", "ptN": "SP180 SP176 SP172", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO#7483158-PD", "amt": 80.0, "inv": "TEXP/26-27/056", "trk": "1Z68328F0498147091", "sDt": "05/18/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 86, "st": "Close", "odt": "15-May-2026", "tkt": "29255", "so": "SO2-2627-0718", "sTo": "CENTRE PLAYBOX", "cust": "Betson Imperial Parts & Service", "game": "Crazy Prize", "ptD": "Game Control PCB Rev-5.0", "ptN": "SP013US - SF0091IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7483059", "amt": 495.0, "inv": "", "trk": "1Z68328F0490254668", "sDt": "05/18/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 87, "st": "Close", "odt": "18-May-2026", "tkt": "29162", "so": "SO2-2627-0719", "sTo": "HBL Arcades", "cust": "HBL House", "game": "Mega Blaster", "ptD": "Game Control PCB Rev-5.1 with 10 pin relimate connector and mini USB Cable", "ptN": "RM318US-FG0060IN", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 654.0, "inv": "TEXP/26-27.058", "trk": "1741545470", "sDt": "05/19/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 88, "st": "Close", "odt": "19-May-2026", "tkt": "29303", "so": "SO2-2627-0720", "sTo": "CEC Store #359", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "Full Rack sub assembly Full Gear sub assembly Handle Assembly (Metal handle + Gr", "ptN": "SP300 SP200 SP177 SP176", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 630.0, "inv": "TEXP/26-27.059", "trk": "872013737946", "sDt": "05/20/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 89, "st": "Close", "odt": "19-May-2026", "tkt": "29299", "so": "SO2-2627-0721", "sTo": "Betson Midwest WHSE #290", "cust": "Betson Imperial Parts & Service", "game": "MBM", "ptD": "MBM top bezel acrylic Super Bonus MBM conveyor right acrylic", "ptN": "RM003473 RM003498", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "PO7483773-SV", "amt": 404.0, "inv": "", "trk": "", "sDt": "05/26/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 90, "st": "Close", "odt": "20-May-2026", "tkt": "29298", "so": "SO2-2627-0723-1", "sTo": "CEC Store 598", "cust": "CEC Entertainment Inc.", "game": "Carnival Cups", "ptD": "CCSE Game Control PCB Rev-5.1 (Firmware v1) with 10 pin relimate connector and m", "ptN": "SP013US-SF0020IN", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "-", "amt": 615.0, "inv": "", "trk": "1Z949W960176066293", "sDt": "05/22/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 91, "st": "Close", "odt": "21-May-2026", "tkt": "29329", "so": "SO2-2627-0724", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "Pop It", "ptD": "PUSH - PULL SOLENOID POP IT", "ptN": "RM000607", "qty": 2, "frm": "INDIA", "payT": "Net 30", "po": "7484460-PD", "amt": 120.0, "inv": "TEXP/26-27/062", "trk": "1Z68328F0496104907", "sDt": "05/21/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 92, "st": "Close", "odt": "21-May-2026", "tkt": "29325", "so": "SO2-2627-0725", "sTo": "CEC Store #604", "cust": "CEC Entertainment Inc.", "game": "Dicey Jump", "ptD": "DJ- Push Button JUMBO IPB, Black trim with, Translite 12vDC- Short Jump", "ptN": "SP125US", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 30.0, "inv": "TEXP/26-27/061", "trk": "872068431913", "sDt": "05/21/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 93, "st": "Close", "odt": "21-May-2026", "tkt": "29239", "so": "SO2-2627-0726", "sTo": "VG Facilitair B.V.", "cust": "VG Facilitair B.V.", "game": "MBM", "ptD": "Conveyor Motor (Minions Bullseye) Conveyor Belt for the Minions Bullseye  Left A", "ptN": "RM003428  RM004626 RM003497", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 1465.0, "inv": "TEXP/26-27/084", "trk": "8466858105", "sDt": "06/10/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 94, "st": "Open", "odt": "21-May-2026", "tkt": "29339", "so": "SO2-2627-0727", "sTo": "CEC Store #66", "cust": "Betson Imperial Parts & Service", "game": "Carnival Cups", "ptD": "12V LED & GAME PCB", "ptN": "SP044US-SF0030IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7484484", "amt": 290.0, "inv": "TEXP/26-27/064", "trk": "872112712331", "sDt": "05/22/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 95, "st": "Close", "odt": "22-May-2026", "tkt": "28716", "so": "SO2-2627-0728", "sTo": "Chuck E Cheese Store 454", "cust": "CEC Entertainment Inc.", "game": "Dicey Jump", "ptD": "5v 144 LED/M, 1.4 Meter LED strip, 2 Meter Tail for Bottom Side Left - DJ 5v 144", "ptN": "RM271US RM271US RM053US SP0064", "qty": 1, "frm": "INDIA/USA", "payT": "Net 45", "po": "-", "amt": 213.0, "inv": "TEXP/26-27/066", "trk": "872181909709 1Z949W960378589560", "sDt": "05/25/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 96, "st": "Close", "odt": "22-May-2026", "tkt": "29340", "so": "SO2-2627-0729", "sTo": "Chuck E Cheese Store 720", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "Handle Assembly (Metal handle + Grip + M6 x 46 Allen bolt half thread) Handle Ru", "ptN": "SP177 SP176", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 139.0, "inv": "TEXP/26-27/065", "trk": "872120104471", "sDt": "05/22/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 97, "st": "Close", "odt": "22-May-2026", "tkt": "29342", "so": "SO2-2627-0730", "sTo": "Betson Enterprises WHSE #210", "cust": "Betson Imperial Parts & Service", "game": "CC Crane", "ptD": "CC-Crane main board (whiteboard)", "ptN": "SF000286", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7483016-PS", "amt": 350.0, "inv": "TEXP/26-27/067", "trk": "1Z68328F0491283278", "sDt": "05/25/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 98, "st": "Close", "odt": "22-May-2026", "tkt": "29265", "so": "SO2-2627-0731", "sTo": "DB0189 - Honolulu", "cust": "Dave & Buster's Inc.", "game": "Mega Blaster", "ptD": "MB SSD Hard Disk", "ptN": "SP155", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PA2189264", "amt": 410.0, "inv": "", "trk": "1Z949W960177494355", "sDt": "05/25/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 99, "st": "Open", "odt": "25-May-2026", "tkt": "28225", "so": "SO2-2627-0732", "sTo": "CRAZY PINZ-PARTS", "cust": "Moss Distributing, Inc.", "game": "Mega Blaster", "ptD": "Game Control PCB Rev-5.1 (Firmware v2.5) with 10-pin relimate connector and mini", "ptN": "RM318US-FG0060IN SP145US-SF009", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TFOC/26-27/008", "trk": "3163057483", "sDt": "05/25/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 100, "st": "Close", "odt": "26-May-2026", "tkt": "29186", "so": "SO2-2627-0733", "sTo": "Chuck E. Cheese #s421", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "12 LED & Game Control PCB Rev 2.0 For MB", "ptN": "RM319US FG0090IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 350.0, "inv": "TEXP/26-27/068", "trk": "872215252355", "sDt": "05/26/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 101, "st": "Open", "odt": "27-May-2026", "tkt": "29158", "so": "SO2-2627-0734", "sTo": "Chuck E Cheese #s212", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "Only Encoder with Pigtail", "ptN": "SP145US SF0094IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 129.0, "inv": "TEXP/26-27/070", "trk": "872273289403", "sDt": "05/26/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 102, "st": "Close", "odt": "27-May-2026", "tkt": "29367", "so": "SO2-2627-0735", "sTo": "CINERGY 108 LLC (MIDLAND TALL CITY)", "cust": "Shaffer Distributing Company", "game": "MBM", "ptD": "2-Sided Dart", "ptN": "RM003694", "qty": 50, "frm": "USA", "payT": "Net 30", "po": "PO1054810", "amt": 88.0, "inv": "", "trk": "1Z949W960377881012", "sDt": "06/02/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 103, "st": "Close", "odt": "28-May-2026", "tkt": "29373", "so": "SO2-2627-0736-1", "sTo": "PINSTACK Plano", "cust": "PINSTACK Plano", "game": "PBT", "ptD": "PUSH - PULL SOLENOID POP IT", "ptN": "RM000607", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TFOC/26-27/010", "trk": "872382606574", "sDt": "05/29/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 104, "st": "Close", "odt": "28-May-2026", "tkt": "29382", "so": "SO2-2627-0738", "sTo": "ROUND ONE\nENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "Pop It", "ptD": "Ball Sensor PCB Rev 2.0 PI Ball sensor PCB Row harness PI Ball sensor PCB series", "ptN": "SF000175 RM001419 RM001420", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7485612", "amt": 175.0, "inv": "TEXP/26-27/071", "trk": "1Z68328F0491947097", "sDt": "06/01/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 105, "st": "Close", "odt": "29-May-2026", "tkt": "29384", "so": "SO2-2627-0739", "sTo": "Robert Lane", "cust": "CEC Entertainment Inc", "game": "Dicey Jump", "ptD": "DJ Computer with power adapter, SSD, and Type c audio converter", "ptN": "SP009US-SF0044IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "PO-10002340", "amt": 1090.0, "inv": "TEXP/26-27/074", "trk": "872521056830", "sDt": "06/02/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 106, "st": "Close", "odt": "29-May-2026", "tkt": "29386", "so": "SO2-2627-0740", "sTo": "SKATEWORLD DEER\nPARK", "cust": "Betson Imperial Parts & Service", "game": "Mega Blaster", "ptD": "Full Gear sub assembly", "ptN": "SP200", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7485796", "amt": 195.0, "inv": "TEXP/26-27/072", "trk": "1Z68328F0495911939", "sDt": "06/01/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 107, "st": "Open", "odt": "29-May-2026", "tkt": "29380", "so": "SO1-2627-0680", "sTo": "Malpani Arcade Private Limited (Dave & Buster", "cust": "CSML", "game": "SpaceWarp", "ptD": "Game Control PCB Rev-5.1 with 10 pin relimate connector and micro USB Cable", "ptN": "SF000253", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TM/26-27/004", "trk": "P79071703", "sDt": "", "invS": "", "shpS": "In Transit", "carr": "DTDC"}, {"rowIdx": 108, "st": "Open", "odt": "1-Jun-2026", "tkt": "29330", "so": "SO2-2627-0748", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "SpaceWarp", "ptD": "65 SW Front acrylic", "ptN": "RM253US RM0780IN", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "7484459-PD", "amt": 475.0, "inv": "", "trk": "", "sDt": "06/25/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 109, "st": "Close", "odt": "1-Jun-2026", "tkt": "29358", "so": "SO2-2627-0749", "sTo": "Chuck E Cheese #s212", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "Full Gear sub assembly", "ptN": "SP200", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 195.0, "inv": "TEXP/26-27/073", "trk": "872518905790", "sDt": "06/02/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 110, "st": "Open", "odt": "1-Jun-2026", "tkt": "", "so": "SO1-2627-0685", "sTo": "Jumpstart International Preschool and Learnin", "cust": "Jumpstart International Preschool and Learnin", "game": "Tempreture check unit", "ptD": "Tempreture check unit", "ptN": "FG0053", "qty": 2, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 4000.0, "inv": "", "trk": "", "sDt": "", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 111, "st": "Open", "odt": "1-Jun-2026", "tkt": "28230", "so": "SO2-2627-0750-1", "sTo": "CEC S#626", "cust": "CEC Entertainment Inc.", "game": "SW 43", "ptD": "SW 43 Control panel Decal Rev-3", "ptN": "SP257US-RM0794IN", "qty": 1, "frm": "USA", "payT": "Net 45", "po": "-", "amt": 86.0, "inv": "", "trk": "1Z949W960376786707", "sDt": "06/10/2026", "invS": "", "shpS": "In Transit", "carr": ""}, {"rowIdx": 112, "st": "Open", "odt": "1-Jun-2026", "tkt": "29400", "so": "SO2-2627-0751", "sTo": "Cahoots Rockford", "cust": "AVS Companies", "game": "Crazy Prize", "ptD": "Turn Table Motor", "ptN": "RM001809", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TFOC/26-27/012", "trk": "4829143093", "sDt": "06/02/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 113, "st": "Close", "odt": "2-Jun-2026", "tkt": "29432", "so": "SO2-2627-0752", "sTo": "THE INFLATABLE DEPOT INC", "cust": "Betson Imperial Parts & Service", "game": "Crazy Prize", "ptD": "LICENSED KIT 200 CAPSULES", "ptN": "RM002767", "qty": 4, "frm": "USA", "payT": "Net 30", "po": "7486272-PD", "amt": 4240.0, "inv": "", "trk": "1Z949W960378121260", "sDt": "06/11/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 114, "st": "Close", "odt": "2-Jun-2026", "tkt": "29314", "so": "SO2-2627-0753", "sTo": "Texadia Systems", "cust": "Texadia Systems", "game": "MagixBox", "ptD": "MagixBox Unit + HDMI-to-HDMI cable (1.5mtr.)", "ptN": "FG000007", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TFOC/26-27/011", "trk": "8122530371", "sDt": "06/02/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 115, "st": "Close", "odt": "3-Jun-2026", "tkt": "29448", "so": "SO2-2627-0754", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "MBM", "ptD": "MBM- Motor Driver Shield", "ptN": "SF000203", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7486712-PD", "amt": 210.0, "inv": "TEXP/26-27/075", "trk": "1Z68328F0490310301", "sDt": "06/03/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 116, "st": "Close", "odt": "3-Jun-2026", "tkt": "29444", "so": "SO2-2627-0755", "sTo": "CEC Store #532", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "MB Computer with power adapter and SSD and Type C to Audio Converter", "ptN": "RM320US FG0091IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "PO-10002374", "amt": 1600.0, "inv": "TEXP/26-27/076", "trk": "872636240913", "sDt": "06/04/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 117, "st": "Close", "odt": "4-Jun-2026", "tkt": "29458", "so": "SO2-2627-0756", "sTo": "COSTLEY ENTERPRISES", "cust": "Moss Distributing, Inc.", "game": "Hop N Stack", "ptD": "HNS Push Button Jumbo RGB LED UFO STYLE IPB, Black trim with Translite 12vDC -75", "ptN": "SF007", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "125666", "amt": 75.0, "inv": "", "trk": "1Z949W960376057334", "sDt": "06/09/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 118, "st": "Close", "odt": "4-Jun-2026", "tkt": "29445", "so": "SO2-2627-0757", "sTo": "LEGACY COIN", "cust": "Legacy Coin Operated Distributors", "game": "CC Crane", "ptD": "Crane PCB Rev 1.2 with crane shield Rev 1.0", "ptN": "FG000042", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "2026-1314", "amt": 279.0, "inv": "TEXP/26-27/077", "trk": "", "sDt": "06/04/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 119, "st": "Open", "odt": "4-Jun-2026", "tkt": "29380", "so": "SO1-2627-0694", "sTo": "Malpani Arcade Private Limited (Dave & Buster", "cust": "CSML", "game": "SpaceWarp", "ptD": "SW-Ticket Harness", "ptN": "SP027US-SF0022IN", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TM/26-27/013", "trk": "P79071710", "sDt": "", "invS": "", "shpS": "In Transit", "carr": "DTDC"}, {"rowIdx": 120, "st": "Close", "odt": "5-Jun-2026", "tkt": "29474", "so": "SO2-2627-0758", "sTo": "LAURA THE PLAY GARTEN", "cust": "AVS Companies", "game": "SpaceWarp", "ptD": "Game Control PCB Rev-5.1 with 10 pin relimate connector and mini USB Cable", "ptN": "SF000253", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO35346", "amt": 427.0, "inv": "TEXP/26-27/078", "trk": "9993846984", "sDt": "06/05/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 121, "st": "Close", "odt": "5-Jun-2026", "tkt": "29471", "so": "SO2-2627-0759", "sTo": "THE DECICCO GROUP LLC", "cust": "Betson Imperial Parts & Service", "game": "Crazy Prize", "ptD": "Crazy Prize - LICENSED KIT 200 CAPSULES EMPTY CAPSULE", "ptN": "RM002767 RM001995", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "7487161-PD", "amt": 1210.0, "inv": "", "trk": "1Z949W960378485976", "sDt": "06/09/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 122, "st": "Close", "odt": "5-Jun-2026", "tkt": "29399", "so": "SO2-2627-0760", "sTo": "9372-5075 QUEBEC INC", "cust": "AVS Companies", "game": "SpaceWarp", "ptD": "Spinner Metal Assembly with Encoder with Pigtail, w/o Knob", "ptN": "SP013US SF00862IN", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO35335", "amt": 250.0, "inv": "TEXP/26-27/081", "trk": "6118970620", "sDt": "06/08/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 123, "st": "Close", "odt": "8-Jun-2026", "tkt": "29216", "so": "SO2-2627-0762", "sTo": "Chuck E Cheese #316", "cust": "CEC Entertainment Inc.", "game": "SpaceWarp", "ptD": "Spinner Metal Assembly w/o Encoder, w/o Knob", "ptN": "SP013US SF0086IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 90.0, "inv": "TEXP/26-27/080", "trk": "872769630790", "sDt": "06/08/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 124, "st": "Close", "odt": "8-Jun-2026", "tkt": "29485", "so": "SO2-2627-0763", "sTo": "Betson Enterprises WHSE #210", "cust": "Betson Imperial Parts & Service", "game": "Mega Blaster", "ptD": "CC-Crane main board (whiteboard) Handle Assembly (Metal handle + Grip + M6 x 46 ", "ptN": "SF000286 SP177", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7486815-PS", "amt": 560.0, "inv": "TEXP/26-27/082", "trk": "1Z68328F0493579713", "sDt": "06/08/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 125, "st": "Close", "odt": "8-Jun-2026", "tkt": "29487", "so": "SO2-2627-0764", "sTo": "PINSTACK Kincora", "cust": "PINSTACK", "game": "PBT", "ptD": "PBT Prize Ticket", "ptN": "RM004469", "qty": 1100, "frm": "USA", "payT": "Net 30", "po": "-", "amt": 352.0, "inv": "", "trk": "1Z949W960376026279", "sDt": "06/11/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 126, "st": "Close", "odt": "9-Jun-2026", "tkt": "29501", "so": "SO2-2627-0765", "sTo": "BETSON LAS VEGAS- WHSE #540", "cust": "Betson Imperial Parts & Service", "game": "SpaceWarp", "ptD": "Game Control PCB Rev-5.1 with 10 pin relimate connector and mini USB Cable", "ptN": "SF000253", "qty": 350, "frm": "INDIA", "payT": "Net 30", "po": "PO7487659-SV", "amt": 350.0, "inv": "TEXP/26-27/083", "trk": "", "sDt": "06/09/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 127, "st": "Close", "odt": "9-Jun-2026", "tkt": "29476", "so": "SO2-2627-0766", "sTo": "SPT Distribution, LLC", "cust": "CEC Entertainment Inc.", "game": "SpaceWarp", "ptD": "Marquee Front Plexi for Spacewarp 43inch", "ptN": "RM000876", "qty": 2, "frm": "USA", "payT": "Net 45", "po": "PO-10002405", "amt": 450.0, "inv": "", "trk": "1Z949W960377039192", "sDt": "06/18/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 128, "st": "Close", "odt": "9-Jun-2026", "tkt": "29472", "so": "SO2-2627-0767", "sTo": "DB0158 - Lynnwood, WA", "cust": "Dave & Buster's Inc.", "game": "Mega Blaster", "ptD": "MB Nylon Top Cap", "ptN": "SP180", "qty": 2, "frm": "INDIA", "payT": "Net 30", "po": "PA2158265-3AF", "amt": 186.0, "inv": "TEXP/26-27/085", "trk": "5053563163", "sDt": "06/10/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 129, "st": "Close", "odt": "10-Jun-2026", "tkt": "29400", "so": "SO2-2627-0768", "sTo": "Cahoots Rockford", "cust": "AVS Companies", "game": "Crazy Prize", "ptD": "CRAZY PRIZE CAPSULE REFILL MOTOR", "ptN": "RM001808", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "TFOC/26-27/013", "trk": "3234434873", "sDt": "06/10/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 130, "st": "Close", "odt": "10-Jun-2026", "tkt": "29488", "so": "SO2-2627-0769", "sTo": "Chuck E Cheese #s591", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "MB - Nylon Base Handle Assembly (Metal handle + Grip + M6 x 46 Allen bolt half t", "ptN": "SP181 SP177 SP176", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 321.0, "inv": "TEXP/26-27/087", "trk": "6346073694", "sDt": "06/16/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 131, "st": "Close", "odt": "10-Jun-2026", "tkt": "29513", "so": "SO2-2627-0770", "sTo": "ROUND ONE STONETOWN", "cust": "Betson Imperial Parts & Service", "game": "Pop It", "ptD": "Ball Sensor PCB With Row and Series Harness - each 2 Qty", "ptN": "SF000175", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7487935-PD", "amt": 175.0, "inv": "TEXP/26-27/086", "trk": "1Z68328F0499212142", "sDt": "06/10/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 132, "st": "Close", "odt": "10-Jun-2026", "tkt": "29516", "so": "SO2-2627-0771", "sTo": "MIDWEST COIN", "cust": "Betson Imperial Parts & Service", "game": "CrazyPrize", "ptD": "LICENSED KIT 200 CAPSULES", "ptN": "RM002767", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "PO7487916-PD", "amt": 1060.0, "inv": "", "trk": "1Z949W960378527046", "sDt": "06/11/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 133, "st": "Close", "odt": "10-Jun-2026", "tkt": "29280", "so": "SO2-2627-0772", "sTo": "EXCELLENT ENTERTAINMENT ENT", "cust": "Betson Imperial Parts & Service", "game": "Mega Blaster", "ptD": "43” Monitor - Panasonic", "ptN": "RM000196", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "PO7483458-PD", "amt": 794.0, "inv": "", "trk": "714506737-0", "sDt": "06/15/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 134, "st": "Close", "odt": "10-Jun-2026", "tkt": "29302", "so": "SO2-2627-0773", "sTo": "Summit Pacific Medical Center", "cust": "Summit Pacific Medical Center", "game": "MagixFloor", "ptD": "Projector Lamp -ETLAV-300", "ptN": "SP135US RM0068IN", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "PO-10007161", "amt": 440.0, "inv": "TEXP/26-27/088", "trk": "6103764800", "sDt": "06/11/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 135, "st": "Close", "odt": "10-Jun-2026", "tkt": "29529", "so": "SO2-2627-0774", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "Mega Blaster", "ptD": "12V 10W LED Light for siren", "ptN": "RM347US", "qty": 2, "frm": "USA", "payT": "Net 30", "po": "7488104-PD", "amt": 44.0, "inv": "", "trk": "1Z0RE3570312730543", "sDt": "06/15/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 136, "st": "Close", "odt": "11-Jun-2026", "tkt": "29535", "so": "SO2-2627-0775", "sTo": "ANDRETTI INDOOR KARTING AND GA", "cust": "Betson Imperial Parts & Service", "game": "Crazy Prize", "ptD": "Crazy Prize - Button", "ptN": "RM001789", "qty": 2, "frm": "INDIA", "payT": "Net 30", "po": "PO7488012-PD", "amt": 32.0, "inv": "TEXP/26-27/089", "trk": "1Z68328F0492373133", "sDt": "06/11/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 137, "st": "Close", "odt": "11-Jun-2026", "tkt": "29265", "so": "SO2-2627-0776", "sTo": "DB0189 - Honolulu", "cust": "Dave & Buster's Inc.", "game": "Mega Blaster", "ptD": "Game Control PCB Rev-5.1 (Firmware v2.5) with 10-pin relimate connector and mini", "ptN": "RM318US FG0060IN", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "PA2189265-15kJ", "amt": 690.0, "inv": "", "trk": "1Z949W960178371093", "sDt": "06/15/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 138, "st": "Close", "odt": "15-Jun-2026", "tkt": "28108", "so": "SO2-2627-0780", "sTo": "Chuck E Cheese #s954", "cust": "CEC Entertainment Inc.", "game": "SpaceWarp", "ptD": "HNS Control pane SW 43 Control panel Decal", "ptN": "RM288US RM0444IN SP257US RM079", "qty": 1, "frm": "USA", "payT": "Net 45", "po": "-", "amt": 249.0, "inv": "", "trk": "1Z949W960378911157", "sDt": "06/17/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 139, "st": "Open", "odt": "15-Jun-2026", "tkt": "29575", "so": "SO2-2627-0781", "sTo": "POWER-UP ARCADE LLC", "cust": "Betson Imperial Parts & Service", "game": "CrazyPrize", "ptD": "Proximity Sensor", "ptN": "RM000770", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7488752-PD", "amt": 45.0, "inv": "", "trk": "", "sDt": "", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 140, "st": "Close", "odt": "15-Jun-2026", "tkt": "29572", "so": "SO2-2627-0782", "sTo": "BOWLMARC PROPERTIES LLC", "cust": "Betson Imperial Parts & Service", "game": "CrazyPrize", "ptD": "LICENSED KIT 200 CAPSULES", "ptN": "RM002767", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "7488715-PD", "amt": 1060.0, "inv": "", "trk": "1Z949W960378347295", "sDt": "06/19/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 141, "st": "Close", "odt": "15-Jun-2026", "tkt": "29539", "so": "SO2-2627-0783", "sTo": "CINERGY 108 LLC", "cust": "Shaffer Distributing Company", "game": "MBM", "ptD": "MBM Conveyer Coupling Kit", "ptN": "SP000026", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO1055216", "amt": 42.0, "inv": "TEXP/26-27/095", "trk": "1Z68328F0497255369", "sDt": "06/16/2026", "invS": "", "shpS": "S", "carr": "UPS"}, {"rowIdx": 142, "st": "Close", "odt": "15-Jun-2026", "tkt": "29339", "so": "SO2-2627-0784", "sTo": "CEC Store #66", "cust": "Betson Imperial Parts & Service", "game": "Carnival Cups", "ptD": "12V LED & GAME PCB", "ptN": "SP044US-SF0030IN", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "PO7484484", "amt": 0, "inv": "", "trk": "1Z949W960377435101", "sDt": "", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 143, "st": "Close", "odt": "15-Jun-2026", "tkt": "29561", "so": "SO2-2627-0785", "sTo": "CEC Store #218", "cust": "Chuck E Cheese #218", "game": "Mega Blaster", "ptD": "12 LED & Game Control PCB Rev 2.0 For MB", "ptN": "RM319US-FG0090IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 350.0, "inv": "TEXP/26-27/092", "trk": "873125988603", "sDt": "06/16/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 144, "st": "Close", "odt": "16-Jun-2026", "tkt": "29596", "so": "SO2-2627-0786", "sTo": "PETER PIPER PIZZA #1225", "cust": "Betson Imperial Parts & Service", "game": "Carnival Cups", "ptD": "CCSE - Yellow Player P2 Circular button with Translite- PL-MY18-1TC0", "ptN": "RM233US", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7489106-PD", "amt": 20.0, "inv": "TEXP/26-27/093", "trk": "1Z68328F0495587951", "sDt": "06/16/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 145, "st": "Close", "odt": "16-Jun-2026", "tkt": "29592", "so": "SO2-2627-0787", "sTo": "COSTLEY ENTERPRISES - PARTS", "cust": "Moss Distributing, Inc.", "game": "Pop It", "ptD": "PUSH - PULL SOLENOID", "ptN": "RM000607", "qty": 2, "frm": "INDIA", "payT": "Net 30", "po": "125827", "amt": 138.0, "inv": "TEXP/26-27/094", "trk": "8278578055", "sDt": "06/16/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 146, "st": "Open", "odt": "16-Jun-2026", "tkt": "29595", "so": "SO2-2627-0788", "sTo": "PLAYER ONCE AMUSE GROUP", "cust": "Premier Amusements Inc.", "game": "SW65", "ptD": "65 SW Front acrylic", "ptN": "RM253USRM0780IN", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "POU0007013", "amt": 475.0, "inv": "", "trk": "", "sDt": "", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 147, "st": "Close", "odt": "16-Jun-2026", "tkt": "29615", "so": "SO2-2627-0789", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "Pop It", "ptD": "POP IT FEEDER MOTOR", "ptN": "RM002970", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO7489258", "amt": 70.0, "inv": "TEXP/26-27/096", "trk": "1Z68328F0499190372", "sDt": "06/17/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 148, "st": "Close", "odt": "17-Jun-2026", "tkt": "29576", "so": "SO2-2627-0790", "sTo": "CEC Store #758", "cust": "CEC Entertainment Inc", "game": "Dicey Jump", "ptD": "Computer with power adapter and SSD and Type C to Audio Converter", "ptN": "SP009US SF0044IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 1090.0, "inv": "TEXP/26-27/098", "trk": "873189749840", "sDt": "06/17/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 149, "st": "Open", "odt": "17-Jun-2026", "tkt": "", "so": "SO2-2627-0777", "sTo": "Benchmark International", "cust": "Benchmark International", "game": "Other", "ptD": "Handle U-Type (DHUG-117)", "ptN": "RM00101", "qty": 250, "frm": "INDIA", "payT": "", "po": "P16078", "amt": 0, "inv": "TEXP/26-27/097", "trk": "8455231923", "sDt": "06/18/2026", "invS": "", "shpS": "In Transit", "carr": "DHL"}, {"rowIdx": 150, "st": "Open", "odt": "17-Jun-2026", "tkt": "29489", "so": "SO2-2627-0791", "sTo": "RAINFOREST BLACK LIGHT GOLF", "cust": "Starrcade Amusements", "game": "SW43", "ptD": "SW 43 - Computer with Type C to Audio Converter, with SSD & w/o RAM w/o adaptor", "ptN": "RM003683", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 917.0, "inv": "", "trk": "", "sDt": "06/25/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 151, "st": "Close", "odt": "18-Jun-2026", "tkt": "28716", "so": "SO2-2627-0796", "sTo": "Chuck E Cheese Store 454", "cust": "CEC Entertainment Inc.", "game": "Dicey Jump", "ptD": "Led strip light, 1.2Meter LED, 2 Mtr Tail for (Bezel Right ) DJ43 Led strip ligh", "ptN": "RM056US RM055US", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 74.0, "inv": "TEXP/26-27/100", "trk": "873244310126", "sDt": "06/18/2026", "invS": "", "shpS": "In Transit", "carr": "FedEx"}, {"rowIdx": 152, "st": "Close", "odt": "18-Jun-2026", "tkt": "29641", "so": "SO2-2627-0794", "sTo": "BIG BEST IN GAMES CORBIN", "cust": "Shaffer Distributing Company", "game": "Carnival Cups", "ptD": "CC SSD Hard Disk", "ptN": "RM363US RM0829IN", "qty": 1, "frm": "USA", "payT": "Net 30", "po": "PO1055031", "amt": 300.0, "inv": "", "trk": "1Z949W960377341686", "sDt": "06/19/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 153, "st": "Close", "odt": "19-Jun-2026", "tkt": "29647", "so": "SO2-2627-0797", "sTo": "CEC Store #699", "cust": "CEC Entertainment Inc.", "game": "Mega Blaster", "ptD": "Full Rack sub assembly", "ptN": "SP300", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 299.0, "inv": "TEXP/26-27/102", "trk": "873289838507", "sDt": "06/19/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 154, "st": "Close", "odt": "19-Jun-2026", "tkt": "29651", "so": "SO2-2627-0798", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "Pop It", "ptD": "PUSH - PULL SOLENOID POP IT", "ptN": "RM000607", "qty": 2, "frm": "INDIA", "payT": "Net 30", "po": "7490065-PD", "amt": 120.0, "inv": "TEXP/26-27/101", "trk": "1Z68328F0497728983", "sDt": "06/19/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 155, "st": "Close", "odt": "19-Jun-2026", "tkt": "29650", "so": "SO2-2627-0799", "sTo": "ROUND ONE ENTERTAINMENT INC", "cust": "Betson Imperial Parts & Service", "game": "Pop It", "ptD": "Ball Sensor PCB With PI Ball sensor PCB Row and Series Harness - each 2 Qty", "ptN": "SF000175", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7490054-PD", "amt": 175.0, "inv": "TEXP/26-27/103", "trk": "1Z68328F0491799355", "sDt": "06/19/2026", "invS": "", "shpS": "In Transit", "carr": "UPS"}, {"rowIdx": 156, "st": "Open", "odt": "23-Jun-2026", "tkt": "29591", "so": "SO2-2627-0802", "sTo": "Family Entertainment Group", "cust": "Family Entertainment Group", "game": "MBM", "ptD": "Banana for MBM", "ptN": "RM003526", "qty": 50, "frm": "INDIA", "payT": "Net 30", "po": "PO # 2084-061526-4", "amt": 125.0, "inv": "", "trk": "", "sDt": "06/25/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 157, "st": "Open", "odt": "23-Jun-2026", "tkt": "29686", "so": "SO2-2627-0803", "sTo": "CEC s#964", "cust": "CEC Entertainment Inc.", "game": "Dicey Jump", "ptD": "Led strip light, 1.2Meter LED, 2 Mtr Tail for (Bezel Right ) DJ43", "ptN": "RM056US", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 47.0, "inv": "", "trk": "", "sDt": "06/25/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 158, "st": "Open", "odt": "24-Jun-2026", "tkt": "29319", "so": "SO2-2627-0805", "sTo": "Warehouse of Games Ltd", "cust": "Warehouse of Games Ltd", "game": "Mega Blaster", "ptD": "Handle Assembly (Metal handle + Grip + M6 x 46 Allen bolt half thread)", "ptN": "SP177", "qty": 2, "frm": "INDIA", "payT": "100% Advance", "po": "PO-300002068-26", "amt": 210.0, "inv": "", "trk": "", "sDt": "", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 159, "st": "Open", "odt": "25-Jun-2026", "tkt": "29644", "so": "SO2-2627-0806", "sTo": "The United Distributing Company", "cust": "The United Distributing Company", "game": "Drift N Thrift", "ptD": "Game Control PCB Rev-5.1 with 10 pin relimate connector  and mini USB Cable", "ptN": "SF000251", "qty": 1, "frm": "INDIA", "payT": "100% Advance", "po": "-", "amt": 350.0, "inv": "", "trk": "", "sDt": "06/26/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 160, "st": "Open", "odt": "25-Jun-2026", "tkt": "29593", "so": "SO2-2627-0807", "sTo": "CCME Arcade", "cust": "Family Entertainment\nGroup", "game": "Carnival Cups", "ptD": "12v LED & Game PCB Rev-1.0 for CC DX (Refurbished) Game Control PCB Rev-5.1 for ", "ptN": "SP000052 SP000053", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "PO # 6015-062426-1", "amt": 554.0, "inv": "", "trk": "", "sDt": "06/26/2026", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 161, "st": "Open", "odt": "25-Jun-2026", "tkt": "29672", "so": "SO2-2627-0808", "sTo": "CEC#523", "cust": "CEC Entertainment Inc.", "game": "Carnival Cups", "ptD": "CC SSD Hard Disk", "ptN": "RM363US-RM0829IN", "qty": 1, "frm": "INDIA", "payT": "Net 45", "po": "-", "amt": 300.0, "inv": "", "trk": "", "sDt": "", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 162, "st": "Open", "odt": "26-Jun-2026", "tkt": "29711", "so": "SO2-2627-0809", "sTo": "BETSON SOUTHEAST", "cust": "Betson Imperial Parts & Service", "game": "Carnival Cups", "ptD": "Blue P1 Circular button with Translite - PL-MY18-1TC0 Yellow Player P2 Circular ", "ptN": "RM232US RM233US RM144US RM145U", "qty": 1, "frm": "INDIA", "payT": "Net 30", "po": "7491351-PD", "amt": 200.0, "inv": "", "trk": "", "sDt": "", "invS": "", "shpS": "", "carr": ""}, {"rowIdx": 163, "st": "Open", "odt": "26-Jun-2026", "tkt": "29709", "so": "SO2-2627-0810", "sTo": "Pinstack", "cust": "Betson Imperial Parts & Service", "game": "PBT", "ptD": "Card Dispenser for PBT", "ptN": "EC000552", "qty": 1, "frm": "INDIA", "payT": "FOC", "po": "-", "amt": 0, "inv": "", "trk": "", "sDt": "", "invS": "", "shpS": "", "carr": ""}];
+const DATA_DATE="27 Jun 2026";
+const WEEKLY_DATA = [{"sr": "1", "tid": "29239", "created": "2026-05-12", "cnt": "3", "product": "MBM-Minions Bullseye Mania", "subject": "Re: Order VG Facilitair B.V. 12-5-2026", "customer": "VG Facilitair", "status": "Waiting For Dispatch", "shipReq": "8 Jun 2026", "shipDate": "-", "support": "Material - MBM Conveyor belt, Acrylic, Motor"}, {"sr": "2", "tid": "29401", "created": "2026-05-29", "cnt": "", "product": "MBM-Minions Bullseye Mania", "subject": "Parts list for minions bullseye mania- Conveyor issue", "customer": "Jacob Bruce", "status": "Waiting on Customer", "shipReq": "", "shipDate": "", "support": "Waiting for customer response to schedule the video call,"}, {"sr": "3", "tid": "29448", "created": "2026-06-03", "cnt": "", "product": "MBM-Minions Bullseye Mania", "subject": "PO7486712-PD New Order from Betson Imperial", "customer": "Betson Enterprises", "status": "Package Shipped", "shipReq": "03 Jun 2026", "shipDate": "03 Jun 2026", "support": "Material -Motor driver shield"}, {"sr": "4", "tid": "29373", "created": "2026-05-27", "cnt": "2", "product": "PBT-Pickleball toss", "subject": "FW: PINSTACK Plano - Pickleball Toss- Push Pull Solonoid", "customer": "PinStack", "status": "Waiting on Customer", "shipReq": "28 May 2026", "shipDate": "29 May 2026", "support": "Material delivered, waiting for confirmation whether the game is operational or not"}, {"sr": "5", "tid": "29487", "created": "2026-06-05", "cnt": "", "product": "PBT-Pickleball toss", "subject": "PINSTACK Kincora - Pickleball Toss", "customer": "PinStack", "status": "Waiting For Dispatch", "shipReq": "08 Jun 2026", "shipDate": "", "support": "Material -  PBT prize ticket"}, {"sr": "6", "tid": "28746", "created": "2026-04-02", "cnt": "4", "product": "Crazy Prize", "subject": "PO7474407-SV New Order from Betson Imperial", "customer": "Betson Enterprises", "status": "Waiting For Dispatch", "shipReq": "7 Apr 2026", "shipDate": "-", "support": "Parts will ship today via LTL Shipment"}, {"sr": "7", "tid": "29400", "created": "2026-05-29", "cnt": "", "product": "Crazy Prize", "subject": "Re: AVS / Crazy Prize Issue Rockford Il (Kahoots)", "customer": "AVS Companies", "status": "Pending", "shipReq": "", "shipDate": "", "support": "Customer says it delivered wrong part"}, {"sr": "8", "tid": "29432", "created": "2026-06-01", "cnt": "", "product": "Crazy Prize", "subject": "PO7486272-PD New Order from Betson Imperial- Licensed Kit", "customer": "Betson Enterprises", "status": "Waiting For Dispatch", "shipReq": "02 Jun 2026", "shipDate": "-", "support": "Material - Licensed Kit Capsule"}, {"sr": "9", "tid": "29471", "created": "2026-06-04", "cnt": "", "product": "Crazy Prize", "subject": "PO7487161-PD New Order from Betson Imperial", "customer": "Betson Enterprises", "status": "Waiting For Dispatch", "shipReq": "05 Jun 2026", "shipDate": "-", "support": "Material - Licensed kit capsule awaiting tracking details from Funco."}, {"sr": "10", "tid": "28561", "created": "2026-03-19", "cnt": "3", "product": "PI-POP IT!", "subject": "Pop It New Jersey Approved 2.5 Software Inquiry", "customer": "Betson Enterprises", "status": "Pending", "shipReq": "", "shipDate": "", "support": "Siddhesh SIr is working on it"}, {"sr": "11", "tid": "28855", "created": "2026-04-10", "cnt": "", "product": "PI-POP IT!", "subject": "Pop It! Gameplay issues- Ball Sensor PCB issue", "customer": "Betson Enterprises", "status": "Waiting on Customer", "shipReq": "", "shipDate": "", "support": "Waiting for PO from Betson"}, {"sr": "12", "tid": "29031", "created": "2026-04-23", "cnt": "", "product": "PI-POP IT!", "subject": "{ROUND1USA 024STC] Pop It Ball Drop Issue- Push Pull solonoid issue", "customer": "Betson Enterprises", "status": "Waiting on Customer", "shipReq": "21 May 2026", "shipDate": "21 May 2026", "support": "Material delivered, waiting for confirmation whether the game is operational or not"}, {"sr": "13", "tid": "29339", "created": "2026-05-21", "cnt": "3", "product": "CC SE- Carnival Cups SE", "subject": "PO7484484-PD New Order from Betson Imperial- CCSE LED Board", "customer": "Betson Enterprises", "status": "Package Shipped", "shipReq": "21 May 2026", "shipDate": "22 May 2026", "support": "FedEx Replied- System Outage with customs ICEGATE plateform"}, {"sr": "14", "tid": "29468", "created": "2026-06-04", "cnt": "", "product": "CC SE- Carnival Cups SE", "subject": "Carnival cups- Beer sheva- LED lights issue", "customer": "Babylon Park/ Almog", "status": "Pending", "shipReq": "", "shipDate": "", "support": "Issue forwarded to Savio"}, {"sr": "15", "tid": "29234", "created": "2026-05-12", "cnt": "", "product": "CCCR-Carnival Cups Crane", "subject": "Shakey’s USA carnival cups- Main board issue", "customer": "Shakey's", "status": "Waiting on Customer", "shipReq": "", "shipDate": "", "support": "Waiting for PO from Betson"}, {"sr": "16", "tid": "29403/29445", "created": "2026-05-29", "cnt": "3", "product": "CCCR-Carnival Cups Crane", "subject": "carnival cups crane", "customer": "Legacy", "status": "Package Shipped", "shipReq": "04 Jun 2026", "shipDate": "04 Jun 2026", "support": "Material - Crane PCB Rev 1.3"}, {"sr": "17", "tid": "29469", "created": "2026-06-04", "cnt": "", "product": "CCCR-Carnival Cups Crane", "subject": "Carnival Cups Crane Fusion- Main board issue", "customer": "Betson Enterprises", "status": "Waiting on Customer", "shipReq": "", "shipDate": "", "support": "Waiting for PO from Betson"}, {"sr": "18", "tid": "29485", "created": "2026-06-05", "cnt": "", "product": "CCCR-Carnival Cups Crane", "subject": "PO7486815-PS New Order from Betson Imperial", "customer": "Betson Enterprises", "status": "Package Shipped", "shipReq": "8 Jun 2026", "shipDate": "8 Jun 2026", "support": "Material -  Crane Main board and MB handle assembly"}, {"sr": "19", "tid": "29384", "created": "2026-05-28", "cnt": "1", "product": "DJ-Dicey Jump", "subject": "PO-10002340 Drop Ship PO- NUC", "customer": "Chuck E Cheese", "status": "Package Shipped", "shipReq": "29 May 2026", "shipDate": "02 Jun 2026", "support": "Material - NUC"}, {"sr": "20", "tid": "29458", "created": "2026-06-03", "cnt": "2", "product": "HNS-Hop N Stack", "subject": "Purchase Order 125666 - Drop SHip ground : Costley Enterprises Attn: Justin 1082", "customer": "Moss Distributing Company", "status": "Package Shipped", "shipReq": "04 Jun 2026", "shipDate": "09 Jun 2026", "support": "Material -HNS push button"}, {"sr": "21", "tid": "29486", "created": "2026-06-05", "cnt": "", "product": "HNS-Hop N Stack", "subject": "Arduino Nano firmware for Hop and Stack and Drift and Thrift", "customer": "The United Distributing Company", "status": "Pending", "shipReq": "", "shipDate": "", "support": ""}, {"sr": "21", "tid": "29134", "created": "2026-05-04", "cnt": "3", "product": "MagixBox", "subject": "Fwd: Magix Box Touchmagix projector requirement- Projector", "customer": "Lodha", "status": "Pending", "shipReq": "", "shipDate": "", "support": "Anis Sir & Shreyas Sir communicating with client for site visit"}, {"sr": "22", "tid": "29314", "created": "2026-05-19", "cnt": "", "product": "MagixBox", "subject": "Urgent: Defective Product – Replacement Required Immediately", "customer": "Jeanne Lackey", "status": "Package Delivered", "shipReq": "29 May 2026", "shipDate": "2 Jun 2026", "support": "Unit Delivered, Waiting for confirmation from customer"}, {"sr": "23", "tid": "29302", "created": "2026-05-19", "cnt": "", "product": "MagixFloor", "subject": "Magi Floor Lamp Replacement", "customer": "Summit Pacific", "status": "Waiting on Accounts Teams", "shipReq": "", "shipDate": "", "support": "Waiting for payment acknowledgement"}, {"sr": "24", "tid": "29265", "created": "2026-05-14", "cnt": "6", "product": "MB-Mega Blaster", "subject": "game not booting- Gameboard issue", "customer": "Dave N Busters/Main Event", "status": "Pending", "shipReq": "", "shipDate": "", "support": ""}, {"sr": "25", "tid": "29358", "created": "2026-05-22", "cnt": "", "product": "MB-Mega Blaster", "subject": "FW: [EXT] Mega blaster", "customer": "Chuck E Cheese", "status": "Package Shipped", "shipReq": "01 Jun 2026", "shipDate": "02 Jun 2026", "support": "Material - Full Gear Assembly"}, {"sr": "26", "tid": "29444", "created": "2026-06-02", "cnt": "", "product": "MB-Mega Blaster", "subject": "532 Largo, MD. re: Mega Blaster P.O.", "customer": "Chuck E Cheese", "status": "Package Shipped", "shipReq": "03 Jun 2026", "shipDate": "04 Jun 2026", "support": "Material -NUC"}, {"sr": "27", "tid": "29472", "created": "2026-06-04", "cnt": "", "product": "MB-Mega Blaster", "subject": "Part Number and Price- Nylon Top Cap", "customer": "Dave N Busters/Main Event", "status": "Waiting For Dispatch", "shipReq": "09 Jun 2026", "shipDate": "-", "support": "Material - Nylon Top Cap"}, {"sr": "28", "tid": "29484", "created": "2026-06-05", "cnt": "", "product": "MB-Mega Blaster", "subject": "Mega BLaster issues- Display Flickering", "customer": "Elaut NV", "status": "Waiting on Customer", "shipReq": "", "shipDate": "", "support": "Provided troubleshooting steps"}, {"sr": "29", "tid": "29488", "created": "2026-06-06", "cnt": "", "product": "MB-Mega Blaster", "subject": "Parts Order- Nylop top cap, Handle assembly", "customer": "Chuck E Cheese", "status": "Waiting on Customer", "shipReq": "", "shipDate": "", "support": "Shared PI with customer, waiting for confirmation from customer"}, {"sr": "30", "tid": "29330", "created": "2026-05-21", "cnt": "11", "product": "SW66 DX-Space Warp 65''", "subject": "PO7484459-PD New Order from Betson Imperial", "customer": "Betson Enterprises", "status": "Waiting For Dispatch", "shipReq": "01 Jun 2026", "shipDate": "-", "support": "SW Front Acrylic- Waiting for Tracking details"}, {"sr": "31", "tid": "28230", "created": "2026-02-12", "cnt": "", "product": "SW66 SE-Space Warp 43''", "subject": "Space warp 66 Parts inquiry- Control Panel", "customer": "Chuck E Cheese", "status": "Waiting For Dispatch", "shipReq": "1 Jun 2026", "shipDate": "-", "support": "Awaiting tracking details from FUNCO"}, {"sr": "32", "tid": "29216", "created": "2026-05-09", "cnt": "", "product": "SW66 SE-Space Warp 43''", "subject": "Space Warp Store 316 Reno, NV", "customer": "Chuck E Cheese", "status": "Package Shipped", "shipReq": "8 Jun 2026", "shipDate": "08 Jun 2026", "support": "Material - Spinner Metal Assembly w/o Encoder, w/o Knob"}, {"sr": "33", "tid": "29380", "created": "2026-05-28", "cnt": "", "product": "SW66 SE-Space Warp 43''", "subject": "Space Warp 66 – Ticket Issue", "customer": "(CSML)Complete Sports & Management", "status": "Waiting for Defective Return", "shipReq": "", "shipDate": "", "support": "Waiting to return the faulty board"}, {"sr": "34", "tid": "29399", "created": "2026-05-29", "cnt": "", "product": "SW66 SE-Space Warp 43''", "subject": "Space Warp 66 Part Needed", "customer": "AVS Companies", "status": "Package Shipped", "shipReq": "05 Jun 2026", "shipDate": "08 Jun 2026", "support": "Material -Spinner Metal Assembly with Encoder with Pigtail, w/o Knob"}, {"sr": "35", "tid": "29447", "created": "2026-06-03", "cnt": "", "product": "SW66 SE-Space Warp 43''", "subject": "space warp- Gameboard issue", "customer": "AVS Companies", "status": "Waiting on Customer", "shipReq": "", "shipDate": "", "support": "Provided upgrade document waiting for response"}, {"sr": "36", "tid": "29474", "created": "2026-06-05", "cnt": "", "product": "SW66 SE-Space Warp 43''", "subject": "NEW PO35346", "customer": "AVS Companies", "status": "Package Shipped", "shipReq": "5 Jun 2026", "shipDate": "5 Jun 2026", "support": "Material - SW Gameboard"}, {"sr": "37", "tid": "29476", "created": "2026-06-05", "cnt": "", "product": "SW66 SE-Space Warp 43''", "subject": "Parts Inquiry", "customer": "Chuck E Cheese", "status": "Waiting For Dispatch", "shipReq": "09 Jun 2026", "shipDate": "09 Jun 2026", "support": "Material -  SW Marquee Front Plexi"}, {"sr": "38", "tid": "29489", "created": "2026-06-06", "cnt": "", "product": "SW66 SE-Space Warp 43''", "subject": "Part Inquiry for Space Warp 66", "customer": "Starrcade Amusement", "status": "Waiting on Customer", "shipReq": "", "shipDate": "", "support": "Enquiry for NUC cost- Waiting for machine serial number"}, {"sr": "39", "tid": "29491", "created": "2026-06-08", "cnt": "", "product": "SW66 SE-Space Warp 43''", "subject": "SpaceWarp 66 Ticket Error Inquiry", "customer": "Robert Pinon", "status": "Waiting on Customer", "shipReq": "", "shipDate": "", "support": "Provided troubleshooting steps"}, {"sr": "40", "tid": "29501", "created": "2026-06-08", "cnt": "", "product": "SW66 SE-Space Warp 43''", "subject": "PO7487659-SV New Order from Betson Imperial", "customer": "Betson Enterprises", "status": "Package Shipped", "shipReq": "09 Jun 2026", "shipDate": "09 Jun 2026", "support": "Material - SW Gameboard"}];
+
+// ── GLOBALS ─────────────────────────────────────────────────
+let all=[], filt=[], charts={}, gridInst=null, wGridInst=null;
+let wAll=[], wFilt=[];
+let editMode=false, currentEditRecord=null, recognition=null, isRecording=false;
+const COL={st:0,odt:4,tkt:9,so:10,sTo:11,cust:12,game:13,ptD:14,ptN:15,qty:19,frm:20,payT:22,po:24,amt:26,inv:27,trk:28,sDt:30,invS:31,shpS:32,carr:33};
+
+// ── TAB SWITCHING ────────────────────────────────────────────
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='weekly'&&!wGridInst)renderWeeklyTable(wFilt);
+}
+
+// ── INIT ────────────────────────────────────────────────────
+function init(){
+  all=SHEET_DATA.map(r=>({...r,isOpen:r.st==='Open',isTransit:/transit/i.test(r.shpS||''),isPending:!r.shpS||r.shpS==='',dateObj:nDate(r.odt)}));
+  populateDDL();filt=[...all];render();
+  wAll=[...WEEKLY_DATA];wFilt=[...wAll];
+  populateWDDL();renderWeeklyKPIs(wAll);renderWeeklyCharts(wAll);
+  updateConnStatus();initSpeech();
+}
+
+function nDate(s){if(!s)return null;try{const d=new Date(s.trim());return isNaN(d)?null:d;}catch{return null;}}
+
+function populateDDL(){
+  const games=[...new Set(all.map(d=>d.game))].sort();
+  const cars=[...new Set(all.map(d=>d.carr).filter(Boolean))].sort();
+  const frms=[...new Set(all.map(d=>(d.frm||'').split('/')[0].trim()).filter(Boolean))].sort();
+  const gS=document.getElementById('fGm');games.forEach(g=>{const o=document.createElement('option');o.value=o.textContent=g;gS.appendChild(o);});
+  const cS=document.getElementById('fCr');cars.forEach(c=>{const o=document.createElement('option');o.value=o.textContent=c;cS.appendChild(o);});
+  const fS=document.getElementById('fFr');frms.forEach(f=>{const o=document.createElement('option');o.value=o.textContent=f;fS.appendChild(o);});
+}
+
+function populateWDDL(){
+  const prods=[...new Set(wAll.map(d=>d.product))].sort();
+  const s=document.getElementById('wfPr');
+  prods.forEach(p=>{const o=document.createElement('option');o.value=o.textContent=p;s.appendChild(o);});
+}
+
+// ── ORDERS FILTERS ───────────────────────────────────────────
+function go(){
+  const st=document.getElementById('fSt').value,gm=document.getElementById('fGm').value;
+  const cr=document.getElementById('fCr').value,sh=document.getElementById('fSh').value;
+  const fr=document.getElementById('fFr').value,q=document.getElementById('fQ').value.toLowerCase().trim();
+  filt=all.filter(d=>{
+    if(st&&d.st!==st)return false;if(gm&&d.game!==gm)return false;
+    if(cr&&d.carr!==cr)return false;if(sh==='transit'&&!d.isTransit)return false;
+    if(sh==='pending'&&!d.isPending)return false;if(fr&&!(d.frm||'').includes(fr))return false;
+    if(q){const h=[d.so,d.cust,d.sTo,d.ptD,d.ptN,d.trk,d.po,d.tkt].join(' ').toLowerCase();if(!h.includes(q))return false;}
+    return true;
+  });
+  const c=document.getElementById('fCnt');
+  c.textContent=filt.length!==all.length?`${filt.length} of ${all.length} shown`:'';
+  render();
+}
+
+// ── WEEKLY FILTERS ───────────────────────────────────────────
+function wgo(){
+  const st=document.getElementById('wfSt').value;
+  const pr=document.getElementById('wfPr').value;
+  const q=document.getElementById('wfQ').value.toLowerCase().trim();
+  wFilt=wAll.filter(d=>{
+    if(st&&d.status!==st)return false;
+    if(pr&&d.product!==pr)return false;
+    if(q){const h=[d.tid,d.customer,d.subject,d.support,d.product].join(' ').toLowerCase();if(!h.includes(q))return false;}
+    return true;
+  });
+  const c=document.getElementById('wfCnt');
+  c.textContent=wFilt.length!==wAll.length?`${wFilt.length} of ${wAll.length} shown`:'';
+  renderWeeklyTable(wFilt);
+}
+
+// ── RENDER ORDERS ────────────────────────────────────────────
+function render(){renderKPIs(filt);renderCharts(filt);renderAlerts(filt);renderTable(filt);}
+
+function renderKPIs(d){
+  document.getElementById('kT').textContent=d.length;
+  document.getElementById('kO').textContent=d.filter(r=>r.isOpen).length;
+  document.getElementById('kC').textContent=d.filter(r=>!r.isOpen).length;
+  document.getElementById('kI').textContent=d.filter(r=>r.isTransit).length;
+  document.getElementById('kP').textContent=d.filter(r=>r.isPending&&r.isOpen).length;
+  document.getElementById('kR').textContent='$'+d.reduce((s,r)=>s+r.amt,0).toLocaleString();
+  document.getElementById('tCnt').textContent=`${d.length} orders`;
+}
+
+function uChart(id,type,data,opts){
+  const el=document.getElementById(id);if(!el)return;
+  if(charts[id]){charts[id].data=data;Object.assign(charts[id].options,opts);charts[id].update('none');}
+  else charts[id]=new Chart(el,{type,data,options:{responsive:true,maintainAspectRatio:false,...opts}});
+}
+
+function cnt(arr,key){const m={};arr.forEach(d=>{const k=d[key]||'Other';m[k]=(m[k]||0)+1;});return m;}
+
+function renderCharts(d){
+  const GC=['#2563eb','#7c3aed','#0891b2','#16a34a','#d97706','#dc2626','#059669','#9333ea','#0f172a','#6366f1'];
+  uChart('cSt','doughnut',{labels:['Closed','Open'],datasets:[{data:[d.filter(r=>!r.isOpen).length,d.filter(r=>r.isOpen).length],backgroundColor:['#16a34a','#d97706'],borderWidth:2,borderColor:'#fff'}]},{plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:12}}},cutout:'65%'});
+  const gm=cnt(d,'game'),gT=Object.entries(gm).sort((a,b)=>b[1]-a[1]).slice(0,9);
+  uChart('cGm','bar',{labels:gT.map(g=>g[0]),datasets:[{data:gT.map(g=>g[1]),backgroundColor:GC.slice(0,gT.length),borderRadius:5}]},{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{font:{size:11}}}}});
+  const mo={};d.forEach(r=>{if(r.dateObj){const k=r.dateObj.toLocaleString('default',{month:'short',year:'2-digit'});mo[k]=(mo[k]||0)+1;}});
+  const mS=Object.keys(mo).sort((a,b)=>new Date('1 '+a)-new Date('1 '+b));
+  uChart('cTr','line',{labels:mS,datasets:[{label:'Orders',data:mS.map(k=>mo[k]),fill:true,borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,.1)',tension:.35,pointRadius:4,pointBackgroundColor:'#2563eb'}]},{plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10}}},y:{beginAtZero:true,ticks:{font:{size:10}}}}});
+  const cu={};d.forEach(r=>{const k=(r.cust||r.sTo).substring(0,26);cu[k]=(cu[k]||0)+1;});
+  const cuT=Object.entries(cu).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  uChart('cCu','bar',{labels:cuT.map(c=>c[0]),datasets:[{data:cuT.map(c=>c[1]),backgroundColor:'#6366f1',borderRadius:4}]},{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{ticks:{font:{size:9}}}}});
+  const crM=cnt(d,'carr'),crE=Object.entries(crM).filter(e=>e[0]).sort((a,b)=>b[1]-a[1]);
+  const crC={'UPS':'#8B4513','DHL':'#D40511','FedEx':'#4D148C','DTDC':'#f97316'};
+  uChart('cCa','doughnut',{labels:crE.map(c=>c[0]),datasets:[{data:crE.map(c=>c[1]),backgroundColor:crE.map(c=>crC[c[0]]||'#94a3b8'),borderWidth:2,borderColor:'#fff'}]},{plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},cutout:'60%'});
+  const orM={};d.forEach(r=>{const o=(r.frm||'Unknown').split('/')[0].trim()||'Unknown';orM[o]=(orM[o]||0)+1;});
+  const orE=Object.entries(orM).sort((a,b)=>b[1]-a[1]);
+  uChart('cOr','doughnut',{labels:orE.map(o=>o[0]),datasets:[{data:orE.map(o=>o[1]),backgroundColor:['#0891b2','#7c3aed','#16a34a','#d97706','#94a3b8'],borderWidth:2,borderColor:'#fff'}]},{plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},cutout:'60%'});
+}
+
+function renderAlerts(d){
+  const box=document.getElementById('aBox'),op=d.filter(r=>r.isOpen);
+  document.getElementById('aCnt').textContent=op.length;
+  if(!op.length){box.innerHTML='<div style="color:var(--ok);font-size:13px;font-weight:600">✅ No open tickets — all clear!</div>';return;}
+  box.innerHTML=op.slice(0,16).map(r=>`<div class="alt-i"><div class="a-so">${r.so||r.tkt||'—'}</div><div class="a-cu">${r.cust||r.sTo||'—'}</div><div class="a-ga">${r.game}${r.ptD?' — '+(r.ptD.substring(0,50)+(r.ptD.length>50?'…':'')):''}
+</div><div class="a-fo">📅 ${r.odt||'—'} · ${r.isTransit?'🚚 In Transit via '+r.carr:'⏳ Awaiting Shipment'}</div></div>`).join('')+(op.length>16?`<div style="grid-column:1/-1;text-align:center;color:var(--mu);font-size:12px;padding:8px">+${op.length-16} more</div>`:'');
+}
+
+function renderTable(d){
+  const el=document.getElementById('tbl');
+  if(gridInst){try{gridInst.destroy();}catch(_){}gridInst=null;}el.innerHTML='';
+  const cols=[
+    {name:'Status',width:'76px',formatter:c=>gridjs.html(`<span class="bdg ${c==='Open'?'b-o':'b-c'}">${c}</span>`)},
+    {name:'Date',width:'90px'},{name:'SO Number',width:'125px'},{name:'Customer',width:'165px'},{name:'Game',width:'105px'},
+    {name:'Part Description',width:'210px'},{name:'Tracking #',width:'150px'},
+    {name:'Ship Status',width:'92px',formatter:c=>gridjs.html(`<span class="bdg ${/transit/i.test(c)?'b-tr':'b-pe'}">${c||'Pending'}</span>`)},
+    {name:'Carrier',width:'68px'},{name:'Amount',width:'76px'},
+  ];
+  if(editMode)cols.push({name:'Edit',width:'60px',formatter:(_,row,rIdx)=>gridjs.html(`<button class="edit-btn" data-idx="${rIdx}" onclick="openEditByDataIdx(${rIdx})">Edit</button>`)});
+  gridInst=new gridjs.Grid({columns:cols,data:d.map((r,i)=>[r.st,r.odt,r.so||r.tkt,(r.cust||r.sTo).substring(0,28),r.game,(r.ptD||'').substring(0,42)+((r.ptD||'').length>42?'…':''),r.trk||'—',r.shpS||'',r.carr||'—',r.amt>0?'$'+r.amt.toLocaleString():'FOC',...(editMode?[i]:[])]),sort:true,pagination:{enabled:true,limit:20,summary:true}}).render(el);
+}
+
+// ── WEEKLY RENDER ────────────────────────────────────────────
+function renderWeeklyKPIs(d){
+  const sc=d.filter(r=>r.status==='Package Shipped').length;
+  const di=d.filter(r=>r.status==='Waiting For Dispatch').length;
+  const wc=d.filter(r=>r.status==='Waiting on Customer').length;
+  const pe=d.filter(r=>r.status==='Pending').length;
+  const ot=d.length-sc-di-wc-pe;
+  document.getElementById('wk-shipped').textContent=sc;
+  document.getElementById('wk-dispatch').textContent=di;
+  document.getElementById('wk-woc').textContent=wc;
+  document.getElementById('wk-pending').textContent=pe;
+  document.getElementById('wk-other').textContent=ot;
+  document.getElementById('wk-total').textContent=d.length;
+  document.getElementById('tc-weekly').textContent=d.length;
+}
+
+function renderWeeklyCharts(d){
+  const stM={};d.forEach(r=>{const k=r.status||'Unknown';stM[k]=(stM[k]||0)+1;});
+  const stE=Object.entries(stM).sort((a,b)=>b[1]-a[1]);
+  const stC={'Package Shipped':'#16a34a','Waiting For Dispatch':'#d97706','Waiting on Customer':'#7c3aed','Pending':'#64748b','Package Delivered':'#0891b2','Waiting on Accounts Teams':'#dc2626','Waiting for Defective Return':'#f97316'};
+  uChart('wcSt','bar',{labels:stE.map(e=>e[0]),datasets:[{data:stE.map(e=>e[1]),backgroundColor:stE.map(e=>stC[e[0]]||'#94a3b8'),borderRadius:6}]},{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{font:{size:10}}}}});
+  const prM={};d.forEach(r=>{const k=r.product.replace(/^[A-Z]+-/,'');prM[k]=(prM[k]||0)+1;});
+  const prE=Object.entries(prM).sort((a,b)=>b[1]-a[1]);
+  const GC=['#2563eb','#7c3aed','#0891b2','#16a34a','#d97706','#dc2626','#059669','#9333ea','#6366f1','#f97316','#0f766e','#be185d','#854d0e'];
+  uChart('wcPr','bar',{labels:prE.map(e=>e[0]),datasets:[{data:prE.map(e=>e[1]),backgroundColor:GC.slice(0,prE.length),borderRadius:5}]},{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{font:{size:10}}}}});
+}
+
+function statusBadge(s){
+  const m={'Package Shipped':'b-sh','Waiting For Dispatch':'b-di','Waiting on Customer':'b-woc','Package Delivered':'b-del','Pending':'b-pe'};
+  const cls=m[s]||'b-pe';
+  return `<span class="bdg ${cls}">${s||'—'}</span>`;
+}
+
+function renderWeeklyTable(d){
+  const el=document.getElementById('wtbl');
+  if(wGridInst){try{wGridInst.destroy();}catch(_){}wGridInst=null;}el.innerHTML='';
+  document.getElementById('wtCnt').textContent=`${d.length} tickets`;
+  wGridInst=new gridjs.Grid({
+    columns:[
+      {name:'#',width:'40px'},{name:'Ticket ID',width:'90px'},
+      {name:'Product',width:'175px'},
+      {name:'Customer',width:'155px'},
+      {name:'Status',width:'170px',formatter:c=>gridjs.html(statusBadge(c))},
+      {name:'Issue / Subject',width:'260px'},
+      {name:'Ship Request',width:'100px'},
+      {name:'Ship Date',width:'90px'},
+      {name:'Support Notes',width:'300px'},
+    ],
+    data:d.map(r=>[r.sr,r.tid,r.product,r.customer,r.status,r.subject,r.shipReq,r.shipDate,r.support]),
+    sort:true,pagination:{enabled:true,limit:25,summary:true}
+  }).render(el);
+}
+
+// ── EDIT MODE ────────────────────────────────────────────────
+function toggleEditMode(){
+  if(editMode){editMode=false;document.getElementById('editToggleBtn').textContent='🔐 Enable Editing';document.getElementById('editToggleBtn').className='btn-h amber';render();showToast('Edit mode disabled','info');}
+  else openPINModal();
+}
+function openPINModal(){document.getElementById('pinErr').textContent='';document.querySelectorAll('.pin-digit').forEach(i=>i.value='');document.getElementById('pinModal').style.display='flex';setTimeout(()=>document.querySelector('.pin-digit').focus(),100);}
+function pinNext(el,idx){if(el.value.length===1&&idx<3)document.querySelectorAll('.pin-digit')[idx+1].focus();if(idx===3&&el.value.length===1)submitPIN();}
+function pinKey(e,idx){if(e.key==='Backspace'&&!e.target.value&&idx>0)document.querySelectorAll('.pin-digit')[idx-1].focus();}
+function submitPIN(){
+  const pin=Array.from(document.querySelectorAll('.pin-digit')).map(i=>i.value).join('');
+  const saved=localStorage.getItem('st_pin')||'1234';
+  if(pin===saved){closeModal('pinModal');editMode=true;document.getElementById('editToggleBtn').innerHTML='✏️ Edit Mode ON <span class="edit-badge">ACTIVE</span>';document.getElementById('editToggleBtn').className='btn-h';render();showToast('Edit mode enabled','ok');}
+  else{document.getElementById('pinErr').textContent='Incorrect PIN. Try again.';document.querySelectorAll('.pin-digit').forEach(i=>i.value='');document.querySelector('.pin-digit').focus();}
+}
+
+function openEditByDataIdx(idx){
+  if(idx<0||idx>=filt.length)return;
+  const r=filt[idx];currentEditRecord=r;
+  document.getElementById('editSO').textContent='— '+r.so;
+  document.getElementById('editRowIdx').value=r.rowIdx;document.getElementById('editSoNum').value=r.so||r.tkt;
+  document.getElementById('e_st').value=r.st||'Open';document.getElementById('e_odt').value=r.odt||'';document.getElementById('e_tkt').value=r.tkt||'';
+  document.getElementById('e_game').value=r.game||'';document.getElementById('e_ptD').value=r.ptD||'';document.getElementById('e_ptN').value=r.ptN||'';
+  document.getElementById('e_qty').value=r.qty||1;document.getElementById('e_cust').value=r.cust||'';document.getElementById('e_sTo').value=r.sTo||'';
+  document.getElementById('e_frm').value=r.frm||'INDIA';document.getElementById('e_trk').value=r.trk||'';document.getElementById('e_shpS').value=r.shpS||'';
+  document.getElementById('e_carr').value=r.carr||'';document.getElementById('e_sDt').value=r.sDt||'';document.getElementById('e_po').value=r.po||'';
+  document.getElementById('e_inv').value=r.inv||'';document.getElementById('e_invS').value=r.invS||'';document.getElementById('e_amt').value=r.amt||0;document.getElementById('e_payT').value=r.payT||'';
+  document.getElementById('voiceTranscript').value='';document.getElementById('voiceHistory').style.display='none';
+  document.getElementById('editModal').style.display='flex';
+}
+
+async function saveRow(){
+  const url=localStorage.getItem('st_url');
+  if(!url){showToast('Apps Script URL not set — go to ⚙️ Settings','err');return;}
+  const rowIdx=parseInt(document.getElementById('editRowIdx').value);
+  const so=document.getElementById('editSoNum').value;
+  const pin=localStorage.getItem('st_pin')||'';
+  const updates={};
+  updates[COL.st]=document.getElementById('e_st').value;updates[COL.odt]=document.getElementById('e_odt').value;updates[COL.tkt]=document.getElementById('e_tkt').value;
+  updates[COL.game]=document.getElementById('e_game').value;updates[COL.ptD]=document.getElementById('e_ptD').value;updates[COL.ptN]=document.getElementById('e_ptN').value;
+  updates[COL.qty]=document.getElementById('e_qty').value;updates[COL.cust]=document.getElementById('e_cust').value;updates[COL.sTo]=document.getElementById('e_sTo').value;
+  updates[COL.frm]=document.getElementById('e_frm').value;updates[COL.trk]=document.getElementById('e_trk').value;updates[COL.shpS]=document.getElementById('e_shpS').value;
+  updates[COL.carr]=document.getElementById('e_carr').value;updates[COL.sDt]=document.getElementById('e_sDt').value;updates[COL.po]=document.getElementById('e_po').value;
+  updates[COL.inv]=document.getElementById('e_inv').value;updates[COL.invS]=document.getElementById('e_invS').value;updates[COL.amt]=document.getElementById('e_amt').value;updates[COL.payT]=document.getElementById('e_payT').value;
+  showSaving(true);
+  try{const res=await postToSheet(url,{action:'updateRow',pin,rowIdx,soNumber:so,updates});
+    if(res.success){const rec=all.find(r=>r.rowIdx===rowIdx);if(rec){rec.st=updates[COL.st];rec.isOpen=rec.st==='Open';rec.shpS=updates[COL.shpS];rec.carr=updates[COL.carr];rec.trk=updates[COL.trk];rec.amt=parseFloat(updates[COL.amt])||0;}
+      showToast('✅ Row updated in Google Sheet!','ok');closeModal('editModal');filt=[...all];go();}
+    else showToast('Error: '+(res.error||'Unknown'),'err');
+  }catch(e){showToast('Network error: '+e.message,'err');}finally{showSaving(false);}
+}
+
+// ── VOICE ────────────────────────────────────────────────────
+function initSpeech(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){document.getElementById('voiceSupported').style.display='none';document.getElementById('voiceUnsupported').style.display='block';return;}
+  recognition=new SR();recognition.continuous=true;recognition.interimResults=true;recognition.lang='en-US';
+  recognition.onresult=e=>{let final='',interim='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)final+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript;}
+    const ta=document.getElementById('voiceTranscript');if(final)ta.value+=final;document.getElementById('recStatus').textContent=interim?'Hearing: "'+interim.substring(0,40)+'"…':'🎤 Recording…';};
+  recognition.onerror=e=>{document.getElementById('recStatus').textContent='Error: '+e.error;stopRecording();};
+  recognition.onend=()=>{if(isRecording)recognition.start();};
+}
+function toggleRecording(){if(isRecording)stopRecording();else startRecording();}
+function startRecording(){if(!recognition){showToast('Voice not supported','err');return;}recognition.start();isRecording=true;document.getElementById('recBtn').textContent='⏹ Stop Recording';document.getElementById('recBtn').className='btn-rec stop';document.getElementById('recStatus').innerHTML='<span class="rec-indicator"></span> Recording…';}
+function stopRecording(){if(recognition)recognition.stop();isRecording=false;document.getElementById('recBtn').textContent='🎤 Start Recording';document.getElementById('recBtn').className='btn-rec start';document.getElementById('recStatus').textContent='Recording stopped';}
+async function saveVoiceNote(){
+  const url=localStorage.getItem('st_url');if(!url){showToast('Apps Script URL not set','err');return;}
+  const note=document.getElementById('voiceTranscript').value.trim();if(!note){showToast('Please record or type a note first','err');return;}
+  const rowIdx=parseInt(document.getElementById('editRowIdx').value);const so=document.getElementById('editSoNum').value;const pin=localStorage.getItem('st_pin')||'';
+  stopRecording();showSaving(true);
+  try{const res=await postToSheet(url,{action:'addVoiceNote',pin,rowIdx,soNumber:so,note});
+    if(res.success){showToast('🎤 Voice note saved!','ok');document.getElementById('voiceTranscript').value='';const h=document.getElementById('voiceHistory');h.style.display='block';h.innerHTML='<strong>Last saved:</strong> '+note.substring(0,80)+(note.length>80?'…':'');}
+    else showToast('Error: '+(res.error||'Unknown'),'err');
+  }catch(e){showToast('Network error: '+e.message,'err');}finally{showSaving(false);}
+}
+
+// ── SETTINGS ────────────────────────────────────────────────
+function openSettings(){document.getElementById('settingsUrl').value=localStorage.getItem('st_url')||'';document.getElementById('settingsPin').value=localStorage.getItem('st_pin')||'';updateConnStatus();document.getElementById('settingsModal').style.display='flex';}
+function saveSettings(){const url=document.getElementById('settingsUrl').value.trim();const pin=document.getElementById('settingsPin').value.trim()||'1234';if(url)localStorage.setItem('st_url',url);else localStorage.removeItem('st_url');localStorage.setItem('st_pin',pin);updateConnStatus();closeModal('settingsModal');showToast(url?'Settings saved ✅':'Settings saved (read-only)','ok');}
+function updateConnStatus(){const url=localStorage.getItem('st_url');const dot=document.getElementById('connDot'),txt=document.getElementById('connStatus');if(!dot)return;if(url){dot.className='status-dot dot-ok';txt.textContent='Connected — write access enabled';}else{dot.className='status-dot dot-off';txt.textContent='Not connected — read-only mode';}}
+
+// ── NETWORK ─────────────────────────────────────────────────
+async function postToSheet(url,payload){const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)});return await res.json();}
+
+// ── EXPORT ──────────────────────────────────────────────────
+function exportCSV(){
+  const h=['Status','Order Date','SO Number','Ship To','Customer','Game','Part Description','Part Number','Tracking#','Ship Date','Ship Status','Carrier','Invoice#','PO Number','Amount','Payment Terms'];
+  const rows=[h.join(','),...filt.map(r=>[r.st,r.odt,r.so,'"'+(r.sTo||'').replace(/"/g,'""')+'"','"'+(r.cust||'').replace(/"/g,'""')+'"',r.game,'"'+(r.ptD||'').replace(/"/g,'""')+'"',r.ptN,r.trk,r.sDt,r.shpS,r.carr,r.inv,r.po,r.amt||0,r.payT].join(','))];
+  dl(rows.join('\n'),'spare-parts-orders-'+new Date().toISOString().slice(0,10)+'.csv');
+  showToast('Exported '+filt.length+' orders','ok');
+}
+function wExportCSV(){
+  const h=['Sr.No','Ticket ID','Created','Product','Customer','Status','Ship Request','Ship Date','Issue/Subject','Support Notes'];
+  const rows=[h.join(','),...wFilt.map(r=>[r.sr,r.tid,r.created,'"'+(r.product||'').replace(/"/g,'""')+'"','"'+(r.customer||'').replace(/"/g,'""')+'"','"'+(r.status||'').replace(/"/g,'""')+'"',r.shipReq,r.shipDate,'"'+(r.subject||'').replace(/"/g,'""')+'"','"'+(r.support||'').replace(/"/g,'""')+'"'].join(','))];
+  dl(rows.join('\n'),'weekly-meeting-09jun2026.csv');
+  showToast('Exported '+wFilt.length+' tickets','ok');
+}
+function dl(txt,name){const b=new Blob([txt],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();}
+
+// ── HELPERS ─────────────────────────────────────────────────
+function closeModal(id){document.getElementById(id).style.display='none';if(id==='editModal'&&isRecording)stopRecording();}
+function showSaving(v){const el=document.getElementById('savingInd');if(el)el.className='saving'+(v?' show':'');}
+function showToast(msg,type='info'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';clearTimeout(t._tid);t._tid=setTimeout(()=>t.className='toast '+type,3200);}
+
+window.addEventListener('load',init);
+document.querySelectorAll('.overlay').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id);});});
+</script>
+</body>
+</html>
